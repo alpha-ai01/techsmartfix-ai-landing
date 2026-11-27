@@ -1,0 +1,21 @@
+window.SITE_CONFIG = {
+  brandName: "TechSmartFix AI",
+  domain: "techsmartfix-it.org",
+
+  // 1. ตั้งค่ารูปภาพ (นำไฟล์ไปวางในโฟลเดอร์ assets/ หรือใส่ URL รูปภาพตรงนี้ได้เลย)
+  images: {
+    hero: "./assets/hero.webp",         // สัดส่วน 16:9
+    ragArch: "./assets/rag-arch.webp",  // สัดส่วน 4:3
+    growth: "./assets/growth.webp"      // สัดส่วน 16:9
+  },
+
+  // 2. ตั้งค่า API ระบบหลังบ้าน (Render) สำหรับกล่อง Demo Chat
+  api: {
+    chatEndpoint: "https://bot.techsmartfix-it.org/api/demo-chat",
+    knowledgeUpdateEndpoint: "https://bot.techsmartfix-it.org/api/knowledge/update"
+  },
+
+  // 3. ตั้งค่าอีเมลสำหรับรับส่งข้อมูลอัปเดต (รองรับทั้งกดส่งเมลและ Cloudflare Email Routing)
+  updateEmail: "update@techsmartfix-it.org",
+  contactEmail: "contact@techsmartfix-it.org"
+};

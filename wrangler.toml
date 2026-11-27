@@ -1,0 +1,11 @@
+name = "techsmartfix-rag-email-worker"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+RAG_UPDATE_URL = "https://bot.techsmartfix-it.org/api/knowledge/update"
+# ใส่รายชื่ออีเมลผู้ส่งที่อนุญาตคั่นด้วยจุลภาค (เว้นว่างไว้หากต้องการรับทุกผู้ส่ง)
+ALLOWED_SENDERS = ""
+
+# ตั้งค่า Secret จริงผ่านคำสั่ง:
+# npx wrangler secret put RAG_UPDATE_SECRET

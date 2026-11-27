@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="th" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TechSmartFix AI — ระบบตอบแชทลูกค้าด้วย AI เชื่อมต่อข้อมูลหลังบ้าน RAG</title>
+  <meta name="description" content="ยกระดับแชทร้านค้าออนไลน์ด้วย AI อัจฉริยะ เชื่อมต่อฐานข้อมูลหลังบ้าน RAG ตอบแม่นยำ 24 ชม. รองรับ LINE OA, Facebook และเว็บไซต์ เพื่อการเติบโตที่ยั่งยืน" />
+  <meta name="keywords" content="ระบบตอบแชท AI ร้านค้าออนไลน์, แชทบอท AI เชื่อมต่อฐานข้อมูลหลังบ้าน, ระบบตอบแชทอัตโนมัติ LINE OA Facebook, ทำระบบ RAG แชทบอทธุรกิจ" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="./site-config.js"></script>
+  <style>
+    body { font-family: 'IBM Plex Sans Thai', sans-serif; background-color: #070d19; color: #f1f5f9; }
+    .glass-card { background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(14px); border: 1px solid rgba(52, 211, 153, 0.16); }
+    .emerald-glow { box-shadow: 0 0 40px -10px rgba(16, 185, 129, 0.28); }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-50 border-b border-slate-800/80 bg-[#070d19]/85 backdrop-blur-md">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
+      <a href="#" class="flex items-center gap-2.5 text-lg font-bold tracking-tight text-white">
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-400 to-cyan-500 text-slate-950 font-extrabold">AI</span>
+        <span>TechSmartFix <span class="text-emerald-400">AI</span></span>
+      </a>
+      <nav class="hidden md:flex items-center gap-7 text-sm text-slate-300">
+        <a href="#features" class="hover:text-emerald-400 transition">จุดเด่นระบบ</a>
+        <a href="#rag-architecture" class="hover:text-emerald-400 transition">สถาปัตยกรรม RAG</a>
+        <a href="#live-demo" class="hover:text-emerald-400 transition">ทดลองแชตสด</a>
+        <a href="#easy-update" class="hover:text-emerald-400 transition">อัปเดตข้อมูล</a>
+      </nav>
+      <a href="#live-demo" class="rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition">
+        ทดลองคุยกับ AI
+      </a>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="relative overflow-hidden py-16 md:py-24">
+    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.14),transparent_45%),radial-gradient(circle_at_bottom_left,rgba(6,182,212,0.12),transparent_45%)]"></div>
+    <div class="mx-auto grid max-w-6xl gap-12 px-4 lg:grid-cols-12 lg:items-center">
+      <div class="lg:col-span-6 space-y-6">
+        <div class="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-medium text-emerald-300">
+          <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          Standard RAG Backend & Omnichannel AI Chat
+        </div>
+        <h1 class="text-3xl font-bold leading-tight text-white sm:text-4xl lg:text-5xl">
+          ยกระดับแชทร้านค้าออนไลน์ด้วย <span class="bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">AI อัจฉริยะ</span> เชื่อมต่อข้อมูลหลังบ้านจริง
+        </h1>
+        <p class="text-base leading-relaxed text-slate-300 sm:text-lg">
+          ตอบลูกค้าไวในไม่กี่วินาที อ้างอิงสต็อก ราคา โปรโมชัน และเงื่อนไขจริงจากฐานข้อมูลร้าน (RAG) ไม่แต่งเรื่องเอง รองรับการขยายตัวของธุรกิจอย่างยั่งยืนตลอด 24 ชั่วโมง
+        </p>
+        <div class="flex flex-wrap gap-3 pt-2">
+          <a href="#live-demo" class="rounded-xl bg-emerald-500 px-6 py-3.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition emerald-glow">
+            ทดลองแชตกับ AI จริง
+          </a>
+          <a href="#easy-update" class="rounded-xl border border-slate-700 bg-slate-900/70 px-6 py-3.5 text-sm font-semibold text-slate-200 hover:border-emerald-500/50 transition">
+            ดูวิธีอัปเดตข้อมูลเข้าระบบ
+          </a>
+        </div>
+        <div class="grid grid-cols-3 gap-4 border-t border-slate-800/80 pt-6 text-xs sm:text-sm">
+          <div>
+            <div class="text-lg font-bold text-emerald-400">24/7</div>
+            <div class="text-slate-400">ตอบแชตอัตโนมัติ</div>
+          </div>
+          <div>
+            <div class="text-lg font-bold text-cyan-400">RAG Sync</div>
+            <div class="text-slate-400">ดึงข้อมูลหลังบ้านจริง</div>
+          </div>
+          <div>
+            <div class="text-lg font-bold text-emerald-400">Multi-Chat</div>
+            <div class="text-slate-400">LINE / FB / Web</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hero Image Slot (ใส่รูป hero.webp ใน assets/ ได้ทันที) -->
+      <div class="lg:col-span-6">
+        <div class="glass-card relative aspect-video w-full overflow-hidden rounded-2xl p-2 emerald-glow">
+          <img id="img-hero" alt="TechSmartFix AI Dashboard" class="hidden h-full w-full rounded-xl object-cover" />
+          <div id="placeholder-hero" class="flex h-full w-full flex-col items-center justify-center rounded-xl border border-dashed border-emerald-500/30 bg-slate-900/80 p-6 text-center">
+            <div class="mb-3 rounded-xl bg-emerald-500/10 p-3 text-emerald-400">
+              <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            </div>
+            <p class="text-sm font-semibold text-slate-200">พื้นที่ภาพปกหลัก (สัดส่วน 16:9)</p>
+            <p class="mt-1 text-xs text-slate-400">วางไฟล์ <code class="text-emerald-400">assets/hero.webp</code> หรือแก้ลิงก์ใน <code class="text-cyan-400">site-config.js</code> ภาพจะแสดงอัตโนมัติ</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section id="features" class="border-t border-slate-800/70 py-16">
+    <div class="mx-auto max-w-6xl px-4">
+      <div class="mb-12 text-center">
+        <h2 class="text-2xl font-bold text-white sm:text-3xl">ออกแบบมาเพื่อร้านค้าออนไลน์ที่ต้องการเติบโตอย่างยั่งยืน</h2>
+        <p class="mt-3 text-sm text-slate-400 sm:text-base">เปลี่ยนแชทที่ตอบไม่ทันให้เป็นระบบขายอัตโนมัติที่มีมาตรฐานข้อมูลเดียวกันทุกช่องทาง</p>
+      </div>
+      <div class="grid gap-6 md:grid-cols-3">
+        <div class="glass-card rounded-2xl p-6 space-y-3">
+          <div class="inline-flex rounded-lg bg-emerald-500/15 p-2.5 text-emerald-400 font-bold">01</div>
+          <h3 class="text-lg font-semibold text-white">เชื่อมต่อข้อมูลหลังบ้าน (RAG)</h3>
+          <p class="text-sm leading-relaxed text-slate-300">AI ค้นหาข้อมูลจากฐานความรู้ของร้านก่อนตอบทุกครั้ง ลดปัญหาบอทตอบมั่วเรื่องราคา เงื่อนไขสินค้า หรือการบริการ</p>
+        </div>
+        <div class="glass-card rounded-2xl p-6 space-y-3">
+          <div class="inline-flex rounded-lg bg-cyan-500/15 p-2.5 text-cyan-400 font-bold">02</div>
+          <h3 class="text-lg font-semibold text-white">รวมทุกช่องทางไว้ที่เดียว</h3>
+          <p class="text-sm leading-relaxed text-slate-300">รองรับ Facebook Messenger, LINE Official Account, Telegram และกล่องแชตหน้าเว็บ ใช้ฐานข้อมูลกลางชุดเดียวกัน</p>
+        </div>
+        <div class="glass-card rounded-2xl p-6 space-y-3">
+          <div class="inline-flex rounded-lg bg-emerald-500/15 p-2.5 text-emerald-400 font-bold">03</div>
+          <h3 class="text-lg font-semibold text-white">คุมต้นทุนและขยายทีมได้จริง</h3>
+          <p class="text-sm leading-relaxed text-slate-300">รองรับลูกค้าทักพร้อมกันหลักร้อยในช่วงยิงแอดหรือแคมเปญ โดยไม่ต้องเพิ่มทีมแอดมินแบบก้าวกระโดด</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RAG Architecture & Growth Visual Slots -->
+  <section id="rag-architecture" class="border-t border-slate-800/70 py-16 bg-slate-950/40">
+    <div class="mx-auto grid max-w-6xl gap-10 px-4 lg:grid-cols-2 lg:items-center">
+      <div class="glass-card aspect-[4/3] w-full overflow-hidden rounded-2xl p-2">
+        <img id="img-rag" alt="RAG Architecture" class="hidden h-full w-full rounded-xl object-cover" />
+        <div id="placeholder-rag" class="flex h-full w-full flex-col items-center justify-center rounded-xl border border-dashed border-cyan-500/30 bg-slate-900/80 p-6 text-center">
+          <p class="text-sm font-semibold text-slate-200">ภาพผังการทำงาน RAG (สัดส่วน 4:3)</p>
+          <p class="mt-1 text-xs text-slate-400">วางไฟล์ <code class="text-cyan-400">assets/rag-arch.webp</code> เพื่อแสดงภาพอธิบายระบบ</p>
+        </div>
+      </div>
+      <div class="space-y-5">
+        <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">How RAG Works</span>
+        <h2 class="text-2xl font-bold text-white sm:text-3xl">ขั้นตอนที่ AI ใช้ตอบลูกค้าแทนคุณอย่างแม่นยำ</h2>
+        <ul class="space-y-4 text-sm text-slate-300">
+          <li class="flex gap-3">
+            <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">1</span>
+            <span><strong class="text-white">รับคำถามธรรมชาติ:</strong> ลูกค้าพิมพ์ถามด้วยภาษาพูดทั่วไปผ่านแชตแพลตฟอร์มใดก็ได้</span>
+          </li>
+          <li class="flex gap-3">
+            <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">2</span>
+            <span><strong class="text-white">ค้นหาจากฐานข้อมูล RAG:</strong> ระบบแปลงคำถามเป็นเวกเตอร์และดึงข้อมูลร้านที่ตรงบริบทที่สุดออกมา</span>
+          </li>
+          <li class="flex gap-3">
+            <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-xs font-bold text-emerald-400">3</span>
+            <span><strong class="text-white">สรุปคำตอบที่สุภาพและปิดการขาย:</strong> AI เรียบเรียงคำตอบโดยยึดข้อมูลจริงจากหลังบ้านเท่านั้น</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Live Demo Chat Box -->
+  <section id="live-demo" class="border-t border-slate-800/70 py-16">
+    <div class="mx-auto max-w-4xl px-4">
+      <div class="mb-8 text-center">
+        <span class="inline-block rounded-full bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-400">Interactive Live Sandbox</span>
+        <h2 class="mt-2 text-2xl font-bold text-white sm:text-3xl">ทดลองคุยกับระบบ AI ตอบแชทจริง</h2>
+        <p class="mt-2 text-sm text-slate-400">ลองกดคำถามตัวอย่างด้านล่าง หรือพิมพ์คำถามเพื่อทดสอบการดึงข้อมูลจากหลังบ้าน</p>
+      </div>
+
+      <div class="glass-card overflow-hidden rounded-2xl emerald-glow">
+        <!-- Chat Header -->
+        <div class="flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-5 py-3.5">
+          <div class="flex items-center gap-3">
+            <div class="h-2.5 w-2.5 rounded-full bg-emerald-400"></div>
+            <div>
+              <div class="text-sm font-semibold text-white">TechSmartFix AI Assistant</div>
+              <div id="demo-status" class="text-xs text-slate-400">พร้อมเชื่อมต่อฐานข้อมูล RAG หลังบ้าน</div>
+            </div>
+          </div>
+          <button type="button" id="clear-chat" class="text-xs text-slate-400 hover:text-white transition">ล้างแชต</button>
+        </div>
+
+        <!-- Messages Area -->
+        <div id="chat-messages" class="h-80 space-y-4 overflow-y-auto p-5 text-sm">
+          <div class="flex items-start gap-3">
+            <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/20 text-xs font-bold text-emerald-400">AI</div>
+            <div class="max-w-[82%] rounded-2xl rounded-tl-none bg-slate-800/90 px-4 py-3 text-slate-200">
+              สวัสดีครับ ยินดีต้อนรับสู่ <strong>TechSmartFix AI</strong> สามารถสอบถามเกี่ยวกับการเชื่อมต่อระบบตอบแชท, ฐานข้อมูล RAG หรือลองถามคำถามจำลองแบบลูกค้าหน้าร้านได้เลยครับ
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Prompts -->
+        <div class="flex flex-wrap gap-2 border-t border-slate-800/70 bg-slate-900/50 px-5 py-2.5">
+          <button type="button" class="quick-q rounded-full border border-slate-700 bg-slate-800/80 px-3 py-1 text-xs text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300 transition">ระบบนี้รองรับช่องทางไหนบ้าง?</button>
+          <button type="button" class="quick-q rounded-full border border-slate-700 bg-slate-800/80 px-3 py-1 text-xs text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300 transition">อัปเดตข้อมูลสินค้าเข้า RAG ยังไง?</button>
+          <button type="button" class="quick-q rounded-full border border-slate-700 bg-slate-800/80 px-3 py-1 text-xs text-slate-300 hover:border-emerald-500/50 hover:text-emerald-300 transition">ช่วยลดงานแอดมินได้อย่างไร?</button>
+        </div>
+
+        <!-- Input Bar -->
+        <form id="chat-form" class="flex gap-2 border-t border-slate-800 bg-slate-900/90 p-3.5">
+          <input id="chat-input" type="text" required placeholder="พิมพ์คำถามทดสอบที่นี่..." class="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none" />
+          <button type="submit" id="chat-submit" class="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition">ส่งข้อความ</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Easy Update Section (อัปเดตข้อมูลเข้า RAG ง่ายๆ หรือส่งผ่านอีเมล) -->
+  <section id="easy-update" class="border-t border-slate-800/70 py-16 bg-slate-950/40">
+    <div class="mx-auto grid max-w-6xl gap-10 px-4 lg:grid-cols-12 lg:items-center">
+      <div class="lg:col-span-5 space-y-5">
+        <span class="text-xs font-semibold uppercase tracking-wider text-cyan-400">Zero-Friction Knowledge Sync</span>
+        <h2 class="text-2xl font-bold text-white sm:text-3xl">อัปเดตข้อมูลเข้าระบบง่ายๆ เหมือนส่งอีเมล</h2>
+        <p class="text-sm leading-relaxed text-slate-300">
+          ไม่ต้องแก้โค้ดเมื่อเปลี่ยนราคาหรือออกโปรโมชันใหม่ สามารถพิมพ์ข้อมูลแล้วกดส่งเข้า API หลังบ้านโดยตรง หรือกดส่งผ่านอีเมลไปที่ <span id="display-update-email" class="font-semibold text-emerald-400">update@techsmartfix-it.org</span> เพื่อให้ระบบซิงก์เข้าฐาน RAG อัตโนมัติ
+        </p>
+
+        <!-- Growth Image Slot -->
+        <div class="glass-card aspect-video w-full overflow-hidden rounded-2xl p-2">
+          <img id="img-growth" alt="Sustainable Business Growth" class="hidden h-full w-full rounded-xl object-cover" />
+          <div id="placeholder-growth" class="flex h-full w-full flex-col items-center justify-center rounded-xl border border-dashed border-emerald-500/30 bg-slate-900/80 p-4 text-center">
+            <p class="text-xs font-semibold text-slate-200">ภาพการเติบโตของธุรกิจ (สัดส่วน 16:9)</p>
+            <p class="mt-1 text-[11px] text-slate-400">วางไฟล์ <code class="text-emerald-400">assets/growth.webp</code></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Update Form -->
+      <div class="lg:col-span-7">
+        <div class="glass-card rounded-2xl p-6 sm:p-8 space-y-4">
+          <h3 class="text-lg font-semibold text-white">แบบฟอร์มส่งข้อมูลอัปเดตเข้าฐานความรู้ RAG</h3>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label class="mb-1 block text-xs text-slate-400">หมวดหมู่ข้อมูล</label>
+              <select id="upd-category" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none">
+                <option value="catalog">รายการสินค้า / ราคา</option>
+                <option value="promotion">โปรโมชัน / เงื่อนไขพิเศษ</option>
+                <option value="policy">การรับประกัน / บริการหลังการขาย</option>
+                <option value="faq">คำถามที่พบบ่อย (FAQ)</option>
+              </select>
+            </div>
+            <div>
+              <label class="mb-1 block text-xs text-slate-400">หัวข้ออัปเดต</label>
+              <input id="upd-title" type="text" placeholder="เช่น อัปเดตแพ็กเกจรายเดือน" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none" />
+            </div>
+          </div>
+          <div>
+            <label class="mb-1 block text-xs text-slate-400">เนื้อหาข้อมูลสำหรับให้ AI จำและนำไปตอบลูกค้า</label>
+            <textarea id="upd-content" rows="4" placeholder="พิมพ์รายละเอียดข้อมูลที่ต้องการอัปเดต เช่น เงื่อนไขบริการ ราคา หรือข้อมูลติดต่อ..." class="w-full rounded-xl border border-slate-700 bg-slate-950 p-3.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"></textarea>
+          </div>
+          <div class="flex flex-wrap gap-3 pt-1">
+            <button type="button" id="btn-email-update" class="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition">
+              ส่งอัปเดตผ่านอีเมล (1 คลิก)
+            </button>
+            <button type="button" id="btn-api-update" class="rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-5 py-2.5 text-sm font-semibold text-cyan-300 hover:bg-cyan-500/20 transition">
+              ซิงก์เข้า API หลังบ้านทันที
+            </button>
+          </div>
+          <p id="upd-feedback" class="text-xs text-emerald-400 hidden"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 py-10 text-sm text-slate-400">
+    <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 sm:flex-row">
+      <div>
+        <span class="font-semibold text-white">TechSmartFix AI</span> — Intelligent RAG Chat Automation (<span id="display-domain">techsmartfix-it.org</span>)
+      </div>
+      <div class="flex gap-6">
+        <a href="./privacy.html" class="hover:text-emerald-400 transition">Privacy Policy</a>
+        <a id="footer-contact" href="mailto:contact@techsmartfix-it.org" class="hover:text-emerald-400 transition">ติดต่อทีมงาน</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const cfg = window.SITE_CONFIG || {};
+
+    // โหลดรูปภาพอัตโนมัติถ้ามีไฟล์อยู่จริง (ถ้าไม่มีจะแสดง Placeholder สวยงามไม่ขึ้นรูปแตก)
+    function bindImageSlot(imgId, placeholderId, src) {
+      if (!src) return;
+      const img = document.getElementById(imgId);
+      const ph = document.getElementById(placeholderId);
+      img.onload = () => { img.classList.remove('hidden'); ph.classList.add('hidden'); };
+      img.onerror = () => { img.classList.add('hidden'); ph.classList.remove('hidden'); };
+      img.src = src;
+    }
+
+    bindImageSlot('img-hero', 'placeholder-hero', cfg.images?.hero);
+    bindImageSlot('img-rag', 'placeholder-rag', cfg.images?.ragArch);
+    bindImageSlot('img-growth', 'placeholder-growth', cfg.images?.growth);
+
+    if (cfg.updateEmail) document.getElementById('display-update-email').textContent = cfg.updateEmail;
+    if (cfg.domain) document.getElementById('display-domain').textContent = cfg.domain;
+    if (cfg.contactEmail) document.getElementById('footer-contact').href = `mailto:${cfg.contactEmail}`;
+
+    // ระบบกล่อง Demo Chat (เชื่อมต่อ Backend จริง และมีคำตอบจำลองสำรองหากยังไม่เปิดเซิร์ฟเวอร์)
+    const chatMessages = document.getElementById('chat-messages');
+    const chatForm = document.getElementById('chat-form');
+    const chatInput = document.getElementById('chat-input');
+    const demoStatus = document.getElementById('demo-status');
+
+    function appendMessage(sender, text) {
+      const wrap = document.createElement('div');
+      wrap.className = sender === 'user' ? 'flex justify-end' : 'flex items-start gap-3';
+      if (sender === 'user') {
+        wrap.innerHTML = `<div class="max-w-[80%] rounded-2xl rounded-tr-none bg-emerald-500 px-4 py-3 font-medium text-slate-950">${escapeHtml(text)}</div>`;
+      } else {
+        wrap.innerHTML = `
+          <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/20 text-xs font-bold text-emerald-400">AI</div>
+          <div class="max-w-[82%] rounded-2xl rounded-tl-none bg-slate-800/90 px-4 py-3 text-slate-200 whitespace-pre-line">${escapeHtml(text)}</div>
+        `;
+      }
+      chatMessages.appendChild(wrap);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function getFallbackDemoReply(q) {
+      if (q.includes('ช่องทาง')) return 'ระบบรองรับการเชื่อมต่อทั้ง LINE Official Account, Facebook Messenger, Telegram และวิดเจ็ตแชตบนเว็บไซต์ โดยใช้ฐานข้อมูลหลังบ้าน RAG ชุดเดียวกันทั้งหมดครับ';
+      if (q.includes('อัปเดต')) return 'สามารถอัปเดตข้อมูลเข้าฐาน RAG ได้ง่ายๆ ผ่านฟอร์มอัปเดตหน้าเว็บ หรือส่งอีเมลข้อมูลใหม่เข้ามาที่ระบบ เพื่อให้ AI ดึงข้อมูลล่าสุดไปตอบลูกค้าทันทีครับ';
+      if (q.includes('แอดมิน')) return 'AI ช่วยตอบคำถามซ้ำซาก เช่น ราคา สต็อก และเงื่อนไขบริการได้ตลอด 24 ชม. ในไม่กี่วินาที ทำให้แอดมินโฟกัสเฉพาะเคสปิดการขายสำคัญและรองรับแชทช่วงแคมเปญได้ไม่สะดุดครับ';
+      return 'ระบบได้รับคำถามของคุณแล้วครับ (โหมดพรีวิวหน้าเว็บ: เมื่อเปิดใช้งาน API ที่ bot.techsmartfix-it.org ระบบจะดึงข้อมูลเฉพาะจากฐาน RAG หลังบ้านมาตอบแบบเรียลไทม์ทันทีครับ)';
+    }
+
+    async function sendDemoQuery(question) {
+      appendMessage('user', question);
+      demoStatus.textContent = 'กำลังค้นหาข้อมูลในฐาน RAG...';
+      try {
+        const res = await fetch(cfg.api.chatEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: question, source: 'landing-demo' })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        appendMessage('ai', data.reply || getFallbackDemoReply(question));
+        demoStatus.textContent = 'เชื่อมต่อฐานข้อมูล RAG สำเร็จ';
+      } catch (err) {
+        appendMessage('ai', getFallbackDemoReply(question));
+        demoStatus.textContent = 'แสดงผลโหมดพรีวิว (รอเชื่อมต่อ Backend API)';
+      }
+    }
+
+    chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = chatInput.value.trim();
+      if (!q) return;
+      chatInput.value = '';
+      sendDemoQuery(q);
+    });
+
+    document.querySelectorAll('.quick-q').forEach(btn => {
+      btn.addEventListener('click', () => sendDemoQuery(btn.textContent.trim()));
+    });
+
+    document.getElementById('clear-chat').addEventListener('click', () => {
+      chatMessages.innerHTML = '';
+      appendMessage('ai', 'ล้างประวัติแชตเรียบร้อยครับ พิมพ์คำถามใหม่เพื่อทดสอบระบบได้เลย');
+    });
+
+    // ระบบอัปเดตข้อมูลผ่านอีเมล (Mailto) และ API หลังบ้าน
+    const updFeedback = document.getElementById('upd-feedback');
+    document.getElementById('btn-email-update').addEventListener('click', () => {
+      const cat = document.getElementById('upd-category').value;
+      const title = document.getElementById('upd-title').value.trim() || 'อัปเดตข้อมูลฐานความรู้ RAG';
+      const content = document.getElementById('upd-content').value.trim();
+      if (!content) {
+        alert('กรุณากรอกเนื้อหาข้อมูลที่ต้องการอัปเดตก่อนครับ');
+        return;
+      }
+      const subject = encodeURIComponent(`[RAG-UPDATE][${cat}] ${title}`);
+      const body = encodeURIComponent(`Category: ${cat}\nTitle: ${title}\n---\n${content}`);
+      window.location.href = `mailto:${cfg.updateEmail}?subject=${subject}&body=${body}`;
+      updFeedback.textContent = `เปิดหน้าต่างส่งอีเมลไปยัง ${cfg.updateEmail} เรียบร้อยแล้ว`;
+      updFeedback.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-api-update').addEventListener('click', async () => {
+      const category = document.getElementById('upd-category').value;
+      const title = document.getElementById('upd-title').value.trim();
+      const content = document.getElementById('upd-content').value.trim();
+      if (!content) {
+        alert('กรุณากรอกเนื้อหาข้อมูลที่ต้องการอัปเดตก่อนครับ');
+        return;
+      }
+      updFeedback.textContent = 'กำลังส่งข้อมูลเข้า API หลังบ้าน...';
+      updFeedback.classList.remove('hidden');
+      try {
+        const res = await fetch(cfg.api.knowledgeUpdateEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ category, title, content })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        updFeedback.textContent = 'ซิงก์ข้อมูลเข้าฐานความรู้ RAG เรียบร้อยแล้ว!';
+      } catch (err) {
+        updFeedback.textContent = 'ยังไม่พบการเชื่อมต่อ Backend API (สามารถกดปุ่ม "ส่งอัปเดตผ่านอีเมล" แทนได้ทันที)';
+      }
+    });
+  </script>
+</body>
+</html>
