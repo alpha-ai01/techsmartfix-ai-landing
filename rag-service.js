@@ -1,14 +1,24 @@
 import { createHash } from "node:crypto";
-import { initializeApp, cert, getApps } from "firebase-admin/app";
+import { initializeApp, applicationDefault, cert, getApps } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 
 function initFirestore() {
   if (!getApps().length) {
-    if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
-      const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+    const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+    if (typeof serviceAccountJson === "string" && serviceAccountJson.trim()) {
+      let serviceAccount;
+      try {
+        serviceAccount = JSON.parse(serviceAccountJson);
+      } catch {
+        throw new Error(
+          "Invalid FIREBASE_SERVICE_ACCOUNT_JSON: expected a valid JSON service account."
+        );
+      }
       initializeApp({ credential: cert(serviceAccount) });
+    } else if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+      initializeApp({ credential: cert(process.env.GOOGLE_APPLICATION_CREDENTIALS) });
     } else {
-      initializeApp();
+      initializeApp({ credential: applicationDefault() });
     }
   }
   return getFirestore();
