@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { after, before, test } from "node:test";
+import { app } from "../server.js";
+
+let server;
+let baseUrl;
+
+before(async () => {
+  server = app.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+});
+
+after(async () => {
+  server.closeAllConnections();
+  await new Promise((resolve, reject) => {
+    server.close((error) => (error ? reject(error) : resolve()));
+  });
+});
+
+test("health endpoint responds without contacting external services", async () => {
+  const response = await fetch(`${baseUrl}/health`);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).ok, true);
+});
+
+test("backend only allows the configured web origin", async () => {
+  const allowed = await fetch(`${baseUrl}/api/demo-chat`, {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://techsmartfix-it.org",
+      "Access-Control-Request-Method": "POST",
+    },
+  });
+  assert.equal(allowed.status, 204);
+  assert.equal(allowed.headers.get("access-control-allow-origin"), "https://techsmartfix-it.org");
+
+  const denied = await fetch(`${baseUrl}/api/demo-chat`, {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://attacker.example",
+      "Access-Control-Request-Method": "POST",
+    },
+  });
+  assert.equal(denied.status, 403);
+});
+
+test("knowledge update rejects absent and invalid shared secrets", async () => {
+  process.env.RAG_UPDATE_SECRET = "test-secret";
+  const wrongSecret = await fetch(`${baseUrl}/api/knowledge/update`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-webhook-secret": "wrong-secret" },
+    body: JSON.stringify({ content: "test" }),
+  });
+  assert.equal(wrongSecret.status, 401);
+
+  delete process.env.RAG_UPDATE_SECRET;
+  const noSecret = await fetch(`${baseUrl}/api/knowledge/update`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content: "test" }),
+  });
+  assert.equal(noSecret.status, 503);
+});
+
+test("knowledge update halts on one Gemini quota response without a Firestore write", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  process.env.RAG_UPDATE_SECRET = "test-secret";
+  process.env.GEMINI_API_KEY = "test-key";
+  globalThis.fetch = async () => {
+    calls += 1;
+    return new Response('{"error":{"status":"RESOURCE_EXHAUSTED"}}', { status: 429 });
+  };
+
+  try {
+    const response = await originalFetch(`${baseUrl}/api/knowledge/update`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-webhook-secret": "test-secret" },
+      body: JSON.stringify({ content: "quota probe" }),
+    });
+    assert.equal(response.status, 429);
+    assert.equal(calls, 1);
+    assert.equal((await response.json()).ok, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.RAG_UPDATE_SECRET;
+  }
+});
+
+test("demo chat stops after one quota response and returns a safe fallback", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  process.env.GEMINI_API_KEY = "test-key";
+  globalThis.fetch = async () => {
+    calls += 1;
+    return new Response('{"error":{"status":"RESOURCE_EXHAUSTED"}}', { status: 429 });
+  };
+
+  try {
+    const response = await originalFetch(`${baseUrl}/api/demo-chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: "What is in the knowledge base?" }),
+    });
+    const data = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(calls, 1);
+    assert.equal(data.fallback, true);
+    assert.match(data.reply, /โควตา/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    delete process.env.GEMINI_API_KEY;
+  }
+});

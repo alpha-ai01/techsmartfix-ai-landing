@@ -206,7 +206,7 @@
         <span class="text-xs font-semibold uppercase tracking-wider text-cyan-400">Zero-Friction Knowledge Sync</span>
         <h2 class="text-2xl font-bold text-white sm:text-3xl">อัปเดตข้อมูลเข้าระบบง่ายๆ เหมือนส่งอีเมล</h2>
         <p class="text-sm leading-relaxed text-slate-300">
-          ไม่ต้องแก้โค้ดเมื่อเปลี่ยนราคาหรือออกโปรโมชันใหม่ สามารถพิมพ์ข้อมูลแล้วกดส่งเข้า API หลังบ้านโดยตรง หรือกดส่งผ่านอีเมลไปที่ <span id="display-update-email" class="font-semibold text-emerald-400">update@techsmartfix-it.org</span> เพื่อให้ระบบซิงก์เข้าฐาน RAG อัตโนมัติ
+          ไม่ต้องแก้โค้ดเมื่อเปลี่ยนราคาหรือออกโปรโมชันใหม่ พิมพ์ข้อมูลแล้วส่งผ่านอีเมลไปที่ <span id="display-update-email" class="font-semibold text-emerald-400">update@techsmartfix-it.org</span> เพื่อให้ระบบซิงก์เข้าฐาน RAG อัตโนมัติ
         </p>
 
         <!-- Growth Image Slot -->
@@ -245,9 +245,6 @@
           <div class="flex flex-wrap gap-3 pt-1">
             <button type="button" id="btn-email-update" class="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition">
               ส่งอัปเดตผ่านอีเมล (1 คลิก)
-            </button>
-            <button type="button" id="btn-api-update" class="rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-5 py-2.5 text-sm font-semibold text-cyan-300 hover:bg-cyan-500/20 transition">
-              ซิงก์เข้า API หลังบ้านทันที
             </button>
           </div>
           <p id="upd-feedback" class="text-xs text-emerald-400 hidden"></p>
@@ -290,7 +287,7 @@
     if (cfg.domain) document.getElementById('display-domain').textContent = cfg.domain;
     if (cfg.contactEmail) document.getElementById('footer-contact').href = `mailto:${cfg.contactEmail}`;
 
-    // ระบบกล่อง Demo Chat (เชื่อมต่อ Backend จริง และมีคำตอบจำลองสำรองหากยังไม่เปิดเซิร์ฟเวอร์)
+    // ระบบกล่อง Demo Chat เชื่อมต่อกับ Backend จริง
     const chatMessages = document.getElementById('chat-messages');
     const chatForm = document.getElementById('chat-form');
     const chatInput = document.getElementById('chat-input');
@@ -315,11 +312,8 @@
       return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
 
-    function getFallbackDemoReply(q) {
-      if (q.includes('ช่องทาง')) return 'ระบบรองรับการเชื่อมต่อทั้ง LINE Official Account, Facebook Messenger, Telegram และวิดเจ็ตแชตบนเว็บไซต์ โดยใช้ฐานข้อมูลหลังบ้าน RAG ชุดเดียวกันทั้งหมดครับ';
-      if (q.includes('อัปเดต')) return 'สามารถอัปเดตข้อมูลเข้าฐาน RAG ได้ง่ายๆ ผ่านฟอร์มอัปเดตหน้าเว็บ หรือส่งอีเมลข้อมูลใหม่เข้ามาที่ระบบ เพื่อให้ AI ดึงข้อมูลล่าสุดไปตอบลูกค้าทันทีครับ';
-      if (q.includes('แอดมิน')) return 'AI ช่วยตอบคำถามซ้ำซาก เช่น ราคา สต็อก และเงื่อนไขบริการได้ตลอด 24 ชม. ในไม่กี่วินาที ทำให้แอดมินโฟกัสเฉพาะเคสปิดการขายสำคัญและรองรับแชทช่วงแคมเปญได้ไม่สะดุดครับ';
-      return 'ระบบได้รับคำถามของคุณแล้วครับ (โหมดพรีวิวหน้าเว็บ: เมื่อเปิดใช้งาน API ที่ bot.techsmartfix-it.org ระบบจะดึงข้อมูลเฉพาะจากฐาน RAG หลังบ้านมาตอบแบบเรียลไทม์ทันทีครับ)';
+    function getFallbackDemoReply() {
+      return 'ขออภัยครับ ขณะนี้ยังไม่สามารถยืนยันคำตอบจากฐานความรู้ได้ กรุณาลองใหม่ภายหลังหรือติดต่อทีมงานครับ';
     }
 
     async function sendDemoQuery(question) {
@@ -333,11 +327,11 @@
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        appendMessage('ai', data.reply || getFallbackDemoReply(question));
-        demoStatus.textContent = 'เชื่อมต่อฐานข้อมูล RAG สำเร็จ';
+        appendMessage('ai', data.reply || getFallbackDemoReply());
+        demoStatus.textContent = data.fallback ? 'ยังยืนยันคำตอบจากฐาน RAG ไม่ได้' : 'ค้นหาข้อมูลจากฐาน RAG แล้ว';
       } catch (err) {
-        appendMessage('ai', getFallbackDemoReply(question));
-        demoStatus.textContent = 'แสดงผลโหมดพรีวิว (รอเชื่อมต่อ Backend API)';
+        appendMessage('ai', getFallbackDemoReply());
+        demoStatus.textContent = 'Backend ยังไม่พร้อมให้บริการ';
       }
     }
 
@@ -358,7 +352,7 @@
       appendMessage('ai', 'ล้างประวัติแชตเรียบร้อยครับ พิมพ์คำถามใหม่เพื่อทดสอบระบบได้เลย');
     });
 
-    // ระบบอัปเดตข้อมูลผ่านอีเมล (Mailto) และ API หลังบ้าน
+    // ส่งข้อมูลผ่านอีเมลเพื่อให้ Email Worker ตรวจสอบและซิงก์เข้า RAG
     const updFeedback = document.getElementById('upd-feedback');
     document.getElementById('btn-email-update').addEventListener('click', () => {
       const cat = document.getElementById('upd-category').value;
@@ -375,28 +369,6 @@
       updFeedback.classList.remove('hidden');
     });
 
-    document.getElementById('btn-api-update').addEventListener('click', async () => {
-      const category = document.getElementById('upd-category').value;
-      const title = document.getElementById('upd-title').value.trim();
-      const content = document.getElementById('upd-content').value.trim();
-      if (!content) {
-        alert('กรุณากรอกเนื้อหาข้อมูลที่ต้องการอัปเดตก่อนครับ');
-        return;
-      }
-      updFeedback.textContent = 'กำลังส่งข้อมูลเข้า API หลังบ้าน...';
-      updFeedback.classList.remove('hidden');
-      try {
-        const res = await fetch(cfg.api.knowledgeUpdateEndpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ category, title, content })
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        updFeedback.textContent = 'ซิงก์ข้อมูลเข้าฐานความรู้ RAG เรียบร้อยแล้ว!';
-      } catch (err) {
-        updFeedback.textContent = 'ยังไม่พบการเชื่อมต่อ Backend API (สามารถกดปุ่ม "ส่งอัปเดตผ่านอีเมล" แทนได้ทันที)';
-      }
-    });
   </script>
 </body>
 </html>

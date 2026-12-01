@@ -1,92 +1,123 @@
-import crypto from "node:crypto";
-import express from "express";
-import { askGemini } from "./gemini.js";
+import PostalMime from "postal-mime";
 
-const app = express();
-const PORT = Number(process.env.PORT || 10000);
-const CHANNEL_SECRET = process.env.LINE_CHANNEL_SECRET || "";
-const CHANNEL_ACCESS_TOKEN = process.env.LINE_CHANNEL_ACCESS_TOKEN || "";
+function parseUpdate(subject = "", text = "") {
+  const body = String(text).replace(/\r\n/g, "\n").trim();
+  const bodyFields = body.match(
+    /^Category:\s*([^\n]*)\nTitle:\s*([^\n]*)\n---\s*\n([\s\S]*)$/i
+  );
+  const subjectFields = String(subject).match(/^\[RAG-UPDATE\]\[([^\]]+)\]\s*(.*)$/i);
 
-function isValidLineSignature(rawBodyBuffer, signatureHeader, secret) {
-  if (!Buffer.isBuffer(rawBodyBuffer) || !signatureHeader || !secret) {
-    return false;
-  }
-  const expected = crypto
-    .createHmac("sha256", secret)
-    .update(rawBodyBuffer)
-    .digest();
-  const received = Buffer.from(String(signatureHeader), "base64");
-  if (expected.length !== received.length) {
-    return false;
-  }
-  return crypto.timingSafeEqual(expected, received);
+  return {
+    category: bodyFields?.[1]?.trim() || subjectFields?.[1]?.trim() || "general",
+    title:
+      bodyFields?.[2]?.trim() ||
+      subjectFields?.[2]?.trim() ||
+      String(subject).trim() ||
+      "อัปเดตข้อมูลฐานความรู้",
+    content: (bodyFields?.[3] ?? body).trim(),
+  };
 }
 
-async function replyLineText(replyToken, text) {
-  const safeText = String(text || "").slice(0, 1000) || "ขออภัยครับ ขณะนี้ยังไม่สามารถตอบกลับได้";
-  const res = await fetch("https://api.line.me/v2/bot/message/reply", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${CHANNEL_ACCESS_TOKEN}`,
-    },
-    body: JSON.stringify({
-      replyToken,
-      messages: [{ type: "text", text: safeText }],
-    }),
-  });
-  if (!res.ok) {
-    const errBody = await res.text();
-    throw new Error(`LINE reply failed (${res.status}): ${errBody}`);
-  }
+function reject(message, reason) {
+  message.setReject(reason);
 }
 
-app.get("/", (_req, res) => {
-  res.status(200).json({ status: "ok", service: "line-webhook", timestamp: new Date().toISOString() });
-});
+function isTextAttachment(attachment) {
+  const filename = attachment.filename?.toLowerCase() || "";
+  return (
+    ["text/plain", "text/markdown", "text/csv", "application/csv"].includes(attachment.mimeType) ||
+    /\.(txt|md|csv|tsv)$/.test(filename)
+  );
+}
 
-app.get("/health", (_req, res) => {
-  res.status(200).json({ status: "ok", timestamp: new Date().toISOString() });
-});
+function decodeAttachment(attachment) {
+  if (typeof attachment.content === "string") {
+    if (attachment.encoding !== "base64") return attachment.content;
+    const binary = atob(attachment.content);
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
 
-app.post(
-  "/webhook",
-  express.raw({ type: "application/json", limit: "1mb" }),
-  async (req, res) => {
-    const signature = req.get("x-line-signature");
-    if (!isValidLineSignature(req.body, signature, CHANNEL_SECRET)) {
-      return res.status(401).json({ error: "Invalid LINE signature" });
+  const bytes =
+    attachment.content instanceof ArrayBuffer
+      ? new Uint8Array(attachment.content)
+      : attachment.content;
+  return new TextDecoder().decode(bytes);
+}
+
+export default {
+  async email(message, env) {
+    if (message.rawSize > 1_000_000) {
+      reject(message, "Email exceeds the size limit");
+      return;
     }
 
-    let payload;
+    const allowedSenders = (env.ALLOWED_SENDERS || "")
+      .split(",")
+      .map((sender) => sender.trim().toLowerCase())
+      .filter(Boolean);
+
+    if (!allowedSenders.length) {
+      console.error("Email worker has no ALLOWED_SENDERS configured");
+      reject(message, "Email worker is not configured");
+      return;
+    }
+
+    if (!allowedSenders.includes(message.from.toLowerCase())) {
+      reject(message, "Sender is not allowed");
+      return;
+    }
+
+    if (!env.RAG_UPDATE_URL || !env.RAG_UPDATE_SECRET) {
+      console.error("Email worker is missing RAG_UPDATE_URL or RAG_UPDATE_SECRET");
+      reject(message, "Email worker is not configured");
+      return;
+    }
+
     try {
-      payload = JSON.parse(req.body.toString("utf8"));
-    } catch {
-      return res.status(400).json({ error: "Invalid JSON payload" });
+      const email = await PostalMime.parse(message.raw);
+      const update = parseUpdate(email.subject || "", email.text || "");
+      const attachmentText = email.attachments
+        .filter(isTextAttachment)
+        .map((attachment) => {
+          const text = decodeAttachment(attachment).trim();
+          return text ? `[ไฟล์แนบ: ${attachment.filename || "ข้อความ"}]\n${text}` : "";
+        })
+        .filter(Boolean);
+      update.content = [update.content, ...attachmentText].filter(Boolean).join("\n\n");
+
+      if (update.content.length > 50_000) {
+        reject(message, "Email text exceeds the processing limit");
+        return;
+      }
+      if (!update.content) {
+        reject(message, "Email body is empty");
+        return;
+      }
+
+      const response = await fetch(env.RAG_UPDATE_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-webhook-secret": env.RAG_UPDATE_SECRET,
+        },
+        body: JSON.stringify({
+          source: "email_worker",
+          from: message.from,
+          ...update,
+        }),
+      });
+
+      if (!response.ok) {
+        console.error(`Knowledge update endpoint returned HTTP ${response.status}`);
+        reject(message, "Knowledge update failed");
+      }
+    } catch (error) {
+      console.error(
+        "Email processing failed:",
+        error instanceof Error ? error.message : "unknown error"
+      );
+      reject(message, "Email processing failed");
     }
-
-    // ตอบ 200 ทันทีหลังยืนยันลายเซ็น เพื่อลดโอกาส LINE ยิงซ้ำระหว่างรอ LLM
-    res.status(200).json({ ok: true });
-
-    const events = Array.isArray(payload?.events) ? payload.events : [];
-    for (const event of events) {
-      if (event?.type !== "message" || event?.message?.type !== "text") {
-        continue;
-      }
-      if (!event.replyToken || event.replyToken === "00000000000000000000000000000000") {
-        // ข้าม dummy replyToken จากปุ่ม Verify ใน LINE Developers Console
-        continue;
-      }
-      try {
-        const answer = await askGemini(event.message.text);
-        await replyLineText(event.replyToken, answer);
-      } catch (err) {
-        console.error("Webhook handling error:", err);
-      }
-    }
-  }
-);
-
-app.listen(PORT, () => {
-  console.log(`Server listening on port ${PORT}`);
-});
+  },
+};

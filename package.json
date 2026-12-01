@@ -1,10 +1,11 @@
 {
   "name": "techsmartfix-ai-landing",
   "version": "1.0.0",
+  "type": "module",
   "description": "",
   "main": "site-config.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test"
   },
   "repository": {
     "type": "git",
@@ -19,7 +20,12 @@
   "homepage": "https://github.com/alpha-ai01/techsmartfix-ai-landing#readme",
   "dependencies": {
     "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
     "firebase-admin": "^14.5.1",
-    "firebase-tools": "^15.37.0"
+    "postal-mime": "^4.2.1"
+  },
+  "devDependencies": {
+    "firebase-tools": "^15.37.0",
+    "wrangler": "^4.169.1"
   }
 }

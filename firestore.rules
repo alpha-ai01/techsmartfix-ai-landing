@@ -1,18 +1,90 @@
-rules_version='2'
+rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Assumed data model: rag_knowledge/{updateKey}_chunk_{index}
+    // id, batch_id, update_key: strings; batch_id equals update_key.
+    // chunk_index, total_chunks: positive integers.
+    // source, sender, category, title, content, embedding_model: bounded strings.
+    // embedding: numeric vector (1-4096 values); updated_at: server timestamp.
+    // All reads and writes are performed by the trusted backend Admin SDK.
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        (isAuthenticated() && request.resource.data.uid == request.auth.uid);
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        (isAuthenticated() && request.resource.data.uid == resource.data.uid);
+    }
+
+    function validString(data, field, minLength, maxLength) {
+      return data[field] is string &&
+        data[field].size() >= minLength &&
+        data[field].size() <= maxLength;
+    }
+
+    function hasRequiredFields(data) {
+      return data.keys().hasAll([
+        'id', 'batch_id', 'update_key', 'chunk_index', 'total_chunks',
+        'source', 'sender', 'category', 'title', 'content', 'embedding',
+        'embedding_model', 'updated_at'
+      ]);
+    }
+
+    function isValidRagChunk(data, documentId) {
+      return data is map &&
+        hasRequiredFields(data) &&
+        data.keys().hasOnly([
+          'id', 'batch_id', 'update_key', 'chunk_index', 'total_chunks',
+          'source', 'sender', 'category', 'title', 'content', 'embedding',
+          'embedding_model', 'updated_at'
+        ]) &&
+        data.id == documentId &&
+        data.batch_id == data.update_key &&
+        documentId.matches('^[a-f0-9]{40}_chunk_[1-9][0-9]*$') &&
+        validString(data, 'batch_id', 40, 40) &&
+        data.chunk_index is int &&
+        data.chunk_index > 0 &&
+        data.total_chunks is int &&
+        data.total_chunks > 0 &&
+        data.chunk_index <= data.total_chunks &&
+        validString(data, 'source', 1, 32) &&
+        validString(data, 'sender', 0, 320) &&
+        validString(data, 'category', 1, 100) &&
+        validString(data, 'title', 1, 200) &&
+        validString(data, 'content', 1, 3000) &&
+        data.embedding is list &&
+        data.embedding.size() > 0 &&
+        data.embedding.size() <= 4096 &&
+        validString(data, 'embedding_model', 1, 100) &&
+        data.updated_at is timestamp;
+    }
+
+    match /rag_knowledge/{documentId} {
+      allow read: if false;
+      allow create: if isAuthenticated() &&
+        isValidRagChunk(request.resource.data, documentId) &&
+        uidUnchanged() &&
+        false;
+      allow update: if isAuthenticated() &&
+        isValidRagChunk(request.resource.data, documentId) &&
+        uidNotModified() &&
+        false;
+      allow delete: if false;
+    }
+
     match /{document=**} {
-      // This rule allows anyone with your database reference to view, edit,
-      // and delete all data in your database. It is useful for getting
-      // started, but it is configured to expire after 30 days because it
-      // leaves your app open to attackers. At that time, all client
-      // requests to your database will be denied.
-      //
-      // Make sure to write security rules for your app before that time, or
-      // else all client requests to your database will be denied until you
-      // update your rules.
-      allow read, write: if request.time < timestamp.date(2026, 12, 28);
+      allow read, write: if false;
     }
   }
 }

@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { generateChatResponse } from "../rag-service.js";
+
+test("chat falls back once from Gemini 3.5 Flash Lite to 3.1 Flash Lite on quota", async () => {
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async (url, options) => {
+    requests.push({ url, options });
+    if (requests.length === 1) {
+      return new Response('{"error":{"status":"RESOURCE_EXHAUSTED"}}', { status: 429 });
+    }
+    return new Response(
+      JSON.stringify({
+        candidates: [{ content: { parts: [{ text: "ตอบจากข้อมูล RAG" }] } }],
+      }),
+      { status: 200 }
+    );
+  };
+
+  try {
+    const reply = await generateChatResponse("คำถาม", "บริบท RAG", "test-api-key");
+    assert.equal(reply, "ตอบจากข้อมูล RAG");
+    assert.deepEqual(
+      requests.map(({ url }) => url.match(/models\/([^:]+):/)[1]),
+      ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+    );
+    assert.equal(requests[0].options.headers["x-goog-api-key"], "test-api-key");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("chat does not retry when the fallback model is also quota exhausted", async () => {
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async (url) => {
+    requests.push(url);
+    return new Response('{"error":{"status":"RESOURCE_EXHAUSTED"}}', { status: 429 });
+  };
+
+  try {
+    await assert.rejects(
+      generateChatResponse("คำถาม", "บริบท RAG", "test-api-key"),
+      (error) => error.code === "QUOTA_EXHAUSTED"
+    );
+    assert.equal(requests.length, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("chat falls back when Gemini reports RESOURCE_EXHAUSTED without HTTP 429", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    if (calls === 1) {
+      return new Response('{"error":{"status":"RESOURCE_EXHAUSTED"}}', { status: 503 });
+    }
+    return new Response(
+      JSON.stringify({
+        candidates: [{ content: { parts: [{ text: "ตอบสำรอง" }] } }],
+      }),
+      { status: 200 }
+    );
+  };
+
+  try {
+    assert.equal(await generateChatResponse("คำถาม", "บริบท", "test-api-key"), "ตอบสำรอง");
+    assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

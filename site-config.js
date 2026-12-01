@@ -11,8 +11,7 @@ window.SITE_CONFIG = {
 
   // 2. ตั้งค่า API ระบบหลังบ้าน (Render) สำหรับกล่อง Demo Chat
   api: {
-    chatEndpoint: "https://bot.techsmartfix-it.org/api/demo-chat",
-    knowledgeUpdateEndpoint: "https://bot.techsmartfix-it.org/api/knowledge/update"
+    chatEndpoint: "https://bot.techsmartfix-it.org/api/demo-chat"
   },
 
   // 3. ตั้งค่าอีเมลสำหรับรับส่งข้อมูลอัปเดต (รองรับทั้งกดส่งเมลและ Cloudflare Email Routing)
