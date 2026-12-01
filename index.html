@@ -167,7 +167,7 @@
             <div class="h-2.5 w-2.5 rounded-full bg-emerald-400"></div>
             <div>
               <div class="text-sm font-semibold text-white">TechSmartFix AI Assistant</div>
-              <div id="demo-status" class="text-xs text-slate-400">พร้อมเชื่อมต่อฐานข้อมูล RAG หลังบ้าน</div>
+              <div id="demo-status" class="text-xs text-slate-400">กำลังตรวจสอบการเชื่อมต่อ backend...</div>
             </div>
           </div>
           <button type="button" id="clear-chat" class="text-xs text-slate-400 hover:text-white transition">ล้างแชต</button>
@@ -292,6 +292,20 @@
     const chatForm = document.getElementById('chat-form');
     const chatInput = document.getElementById('chat-input');
     const demoStatus = document.getElementById('demo-status');
+    let hasChatActivity = false;
+
+    async function checkBackendHealth() {
+      try {
+        const res = await fetch(cfg.api.healthEndpoint);
+        const data = await res.json();
+        if (!res.ok || data?.ok !== true) throw new Error('Backend health check failed');
+        if (!hasChatActivity) demoStatus.textContent = 'Backend พร้อมรับคำขอ';
+      } catch {
+        if (!hasChatActivity) demoStatus.textContent = 'Backend ยังไม่พร้อมให้บริการ';
+      }
+    }
+
+    checkBackendHealth();
 
     function appendMessage(sender, text) {
       const wrap = document.createElement('div');
@@ -317,6 +331,7 @@
     }
 
     async function sendDemoQuery(question) {
+      hasChatActivity = true;
       appendMessage('user', question);
       demoStatus.textContent = 'กำลังค้นหาข้อมูลในฐาน RAG...';
       try {
@@ -327,6 +342,9 @@
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
+        if (data?.ok !== true || typeof data.reply !== 'string' || typeof data.fallback !== 'boolean') {
+          throw new Error('Invalid chat response');
+        }
         appendMessage('ai', data.reply || getFallbackDemoReply());
         demoStatus.textContent = data.fallback ? 'ยังยืนยันคำตอบจากฐาน RAG ไม่ได้' : 'ค้นหาข้อมูลจากฐาน RAG แล้ว';
       } catch (err) {

@@ -11,9 +11,9 @@ import {
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const siteOrigins = ["https://techsmartfix-it.org", "https://www.techsmartfix-it.org"];
 const allowedOrigins = new Set(
-  (process.env.CORS_ORIGINS || "https://techsmartfix-it.org")
-    .split(",")
+  [...siteOrigins, ...(process.env.CORS_ORIGINS || "").split(",")]
     .map((origin) => origin.trim())
     .filter(Boolean)
 );

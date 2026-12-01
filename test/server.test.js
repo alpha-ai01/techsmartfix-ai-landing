@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { after, before, test } from "node:test";
-import { app } from "../server.js";
+
+const originalCorsOrigins = process.env.CORS_ORIGINS;
+process.env.CORS_ORIGINS = "https://preview.techsmartfix-it.org";
+const { app } = await import("../server.js");
+if (originalCorsOrigins === undefined) {
+  delete process.env.CORS_ORIGINS;
+} else {
+  process.env.CORS_ORIGINS = originalCorsOrigins;
+}
 
 let server;
 let baseUrl;
@@ -25,16 +33,22 @@ test("health endpoint responds without contacting external services", async () =
   assert.equal((await response.json()).ok, true);
 });
 
-test("backend only allows the configured web origin", async () => {
-  const allowed = await fetch(`${baseUrl}/api/demo-chat`, {
-    method: "OPTIONS",
-    headers: {
-      Origin: "https://techsmartfix-it.org",
-      "Access-Control-Request-Method": "POST",
-    },
-  });
-  assert.equal(allowed.status, 204);
-  assert.equal(allowed.headers.get("access-control-allow-origin"), "https://techsmartfix-it.org");
+test("backend allows the canonical and configured web origins", async () => {
+  for (const origin of [
+    "https://techsmartfix-it.org",
+    "https://www.techsmartfix-it.org",
+    "https://preview.techsmartfix-it.org",
+  ]) {
+    const allowed = await fetch(`${baseUrl}/api/demo-chat`, {
+      method: "OPTIONS",
+      headers: {
+        Origin: origin,
+        "Access-Control-Request-Method": "POST",
+      },
+    });
+    assert.equal(allowed.status, 204);
+    assert.equal(allowed.headers.get("access-control-allow-origin"), origin);
+  }
 
   const denied = await fetch(`${baseUrl}/api/demo-chat`, {
     method: "OPTIONS",
