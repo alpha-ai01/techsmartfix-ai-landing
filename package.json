@@ -27,5 +27,8 @@
   "devDependencies": {
     "firebase-tools": "^15.37.0",
     "wrangler": "^4.169.1"
+  },
+  "overrides": {
+    "tar": "8.0.5"
   }
 }
