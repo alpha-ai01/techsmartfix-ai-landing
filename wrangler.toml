@@ -4,9 +4,8 @@ compatibility_date = "2026-11-01"
 workers_dev = false
 
 [vars]
-RAG_UPDATE_URL = "https://techsmartfix-ai-landing-1.onrender.com/api/knowledge/update"
-# ต้องใส่ comma-separated email addresses ที่อนุญาตก่อนเปิด Email Routing
-ALLOWED_SENDERS = "numkalarai@gmail.com"
+RAG_UPDATE_URL = "https://bot.techsmartfix-it.org/api/knowledge/update"
+ALLOWED_SENDERS = ""
 
 # ตั้งค่า Secret จริงผ่านคำสั่ง:
 # npx wrangler secret put RAG_UPDATE_SECRET

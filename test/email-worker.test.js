@@ -32,7 +32,10 @@ test("email worker sends parsed message and text attachments with its secret", a
   const rejects = [];
   globalThis.fetch = async (url, options) => {
     request = { url, options };
-    return new Response(null, { status: 200 });
+    return new Response(
+      JSON.stringify({ ok: true, data: { batch_id: "test-batch-id" } }),
+      { status: 200, headers: { "Content-Type": "application/json" } }
+    );
   };
 
   try {
@@ -45,7 +48,7 @@ test("email worker sends parsed message and text attachments with its secret", a
       },
       {
         ALLOWED_SENDERS: "owner@example.org",
-        RAG_UPDATE_URL: "https://techsmartfix-ai-landing-1.onrender.com/api/knowledge/update",
+        RAG_UPDATE_URL: "https://bot.techsmartfix-it.org/api/knowledge/update",
         RAG_UPDATE_SECRET: "test-secret",
       }
     );
@@ -54,7 +57,7 @@ test("email worker sends parsed message and text attachments with its secret", a
   }
 
   assert.equal(rejects.length, 0);
-  assert.equal(request.url, "https://techsmartfix-ai-landing-1.onrender.com/api/knowledge/update");
+  assert.equal(request.url, "https://bot.techsmartfix-it.org/api/knowledge/update");
   assert.equal(request.options.headers["x-webhook-secret"], "test-secret");
   assert.deepEqual(JSON.parse(request.options.body), {
     source: "email_worker",
@@ -76,7 +79,7 @@ test("email worker rejects an empty sender allowlist without forwarding", async 
     },
     {
       ALLOWED_SENDERS: "",
-      RAG_UPDATE_URL: "https://techsmartfix-ai-landing-1.onrender.com/api/knowledge/update",
+      RAG_UPDATE_URL: "https://bot.techsmartfix-it.org/api/knowledge/update",
       RAG_UPDATE_SECRET: "test-secret",
     }
   );

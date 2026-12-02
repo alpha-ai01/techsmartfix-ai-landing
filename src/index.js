@@ -101,6 +101,7 @@ export default {
           "Content-Type": "application/json",
           "x-webhook-secret": env.RAG_UPDATE_SECRET,
         },
+        signal: AbortSignal.timeout(10_000),
         body: JSON.stringify({
           source: "email_worker",
           from: message.from,
@@ -111,6 +112,19 @@ export default {
       if (!response.ok) {
         console.error(`Knowledge update endpoint returned HTTP ${response.status}`);
         reject(message, "Knowledge update failed");
+        return;
+      }
+
+      let receipt;
+      try {
+        receipt = await response.json();
+      } catch {
+        reject(message, "Knowledge update returned an invalid response");
+        return;
+      }
+      if (receipt?.ok !== true || typeof receipt?.data?.batch_id !== "string") {
+        reject(message, "Knowledge update was not confirmed");
+        return;
       }
     } catch (error) {
       console.error(

@@ -37,7 +37,7 @@ service cloud.firestore {
       return data.keys().hasAll([
         'id', 'batch_id', 'update_key', 'chunk_index', 'total_chunks',
         'source', 'sender', 'category', 'title', 'content', 'embedding',
-        'embedding_model', 'updated_at'
+        'embedding_model', 'embedding_status', 'embedding_error', 'updated_at'
       ]);
     }
 
@@ -47,7 +47,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'id', 'batch_id', 'update_key', 'chunk_index', 'total_chunks',
           'source', 'sender', 'category', 'title', 'content', 'embedding',
-          'embedding_model', 'updated_at'
+          'embedding_model', 'embedding_status', 'embedding_error', 'updated_at'
         ]) &&
         data.id == documentId &&
         data.batch_id == data.update_key &&
@@ -63,10 +63,13 @@ service cloud.firestore {
         validString(data, 'category', 1, 100) &&
         validString(data, 'title', 1, 200) &&
         validString(data, 'content', 1, 3000) &&
-        data.embedding is list &&
-        data.embedding.size() > 0 &&
-        data.embedding.size() <= 4096 &&
+        ((data.embedding is list &&
+          data.embedding.size() > 0 &&
+          data.embedding.size() <= 4096) ||
+         data.embedding == null) &&
         validString(data, 'embedding_model', 1, 100) &&
+        validString(data, 'embedding_status', 1, 100) &&
+        validString(data, 'embedding_error', 0, 300) &&
         data.updated_at is timestamp;
     }
 

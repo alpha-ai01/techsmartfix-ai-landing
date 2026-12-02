@@ -1,6 +1,19 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { initializeApp, applicationDefault, cert, getApps } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
+
+function validateServiceAccount(serviceAccount) {
+  if (
+    !serviceAccount ||
+    serviceAccount.type !== "service_account" ||
+    typeof serviceAccount.project_id !== "string" ||
+    !serviceAccount.project_id ||
+    typeof serviceAccount.private_key !== "string"
+  ) {
+    throw new Error("Invalid Firebase service-account configuration");
+  }
+}
 
 function initFirestore() {
   if (!getApps().length) {
@@ -14,9 +27,24 @@ function initFirestore() {
           "Invalid FIREBASE_SERVICE_ACCOUNT_JSON: expected a valid JSON service account."
         );
       }
+      validateServiceAccount(serviceAccount);
+      if (process.env.FIREBASE_PROJECT_ID && serviceAccount.project_id !== process.env.FIREBASE_PROJECT_ID) {
+        throw new Error("FIREBASE_PROJECT_ID does not match the service-account project_id");
+      }
       initializeApp({ credential: cert(serviceAccount) });
     } else if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-      initializeApp({ credential: cert(process.env.GOOGLE_APPLICATION_CREDENTIALS) });
+      const credentialsPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+      let serviceAccount;
+      try {
+        serviceAccount = JSON.parse(readFileSync(credentialsPath, "utf8"));
+      } catch {
+        throw new Error("Unable to read or parse GOOGLE_APPLICATION_CREDENTIALS service-account file");
+      }
+      validateServiceAccount(serviceAccount);
+      if (process.env.FIREBASE_PROJECT_ID && serviceAccount.project_id !== process.env.FIREBASE_PROJECT_ID) {
+        throw new Error("FIREBASE_PROJECT_ID does not match the service-account project_id");
+      }
+      initializeApp({ credential: cert(serviceAccount) });
     } else {
       initializeApp({ credential: applicationDefault() });
     }
@@ -146,7 +174,9 @@ export async function ingestKnowledgeUpdate({
     throw new Error("Knowledge update produces too many chunks");
   }
   const updateKey = createHash("sha256")
-    .update(`${category.trim().toLowerCase()}\n${title.trim().toLowerCase()}`)
+    .update(
+      `${category.trim().toLowerCase()}\n${title.trim().toLowerCase()}\n${cleaned}`
+    )
     .digest("hex")
     .slice(0, 40);
   const savedDocs = [];
@@ -155,7 +185,16 @@ export async function ingestKnowledgeUpdate({
   for (let i = 0; i < chunks.length; i++) {
     const chunkContent = chunks[i];
     const enrichedText = `หัวข้อ: ${title}\nหมวดหมู่: ${category}\nรายละเอียด: ${chunkContent}`;
-    const embedding = await generateEmbedding(enrichedText, apiKey);
+    let embedding = null;
+    let embeddingStatus = "ready";
+    let embeddingError = "";
+    try {
+      embedding = await generateEmbedding(enrichedText, apiKey);
+    } catch (error) {
+      if (!isEmbeddingLocationError(error)) throw error;
+      embeddingStatus = "keyword_only";
+      embeddingError = "Embedding location unsupported";
+    }
 
     const docId = `${updateKey}_chunk_${i + 1}`;
     const record = {
@@ -171,6 +210,8 @@ export async function ingestKnowledgeUpdate({
       content: chunkContent,
       embedding,
       embedding_model: EMBEDDING_MODEL,
+      embedding_status: embeddingStatus,
+      embedding_error: embeddingError,
       updated_at: FieldValue.serverTimestamp(),
     };
 
@@ -248,8 +289,32 @@ export function keywordSimilarity(query, documentText) {
   return matches / queryTerms.size;
 }
 
-function isEmbeddingLocationError(error) {
-  return error.status === 400 || /location is not supported/i.test(error.message || "");
+export function isEmbeddingLocationError(error) {
+  const message = error?.message || "";
+  return (
+    error?.status === 400 &&
+    /(?:location|region).*(?:not supported|unsupported)|(?:not supported|unsupported).*(?:location|region)/i.test(
+      message
+    )
+  );
+}
+
+export async function checkFirestoreReadiness() {
+  const timeoutMs = Math.max(500, Math.min(5_000, Number(process.env.READINESS_TIMEOUT_MS) || 2_000));
+  let timeout;
+  try {
+    await Promise.race([
+      db.collection(COLLECTION_NAME).limit(1).get(),
+      new Promise((_, reject) => {
+        timeout = setTimeout(() => reject(new Error("Firestore readiness timeout")), timeoutMs);
+      }),
+    ]);
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : "Unknown error" };
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 // ค้นหา Chunk ที่เกี่ยวข้องกับคำถามลูกค้ามากที่สุดจาก Firestore
@@ -271,11 +336,16 @@ export async function retrieveRelevantChunks(query, topK = 4, apiKey = process.e
   snap.forEach((doc) => {
     const data = doc.data();
     if (typeof data.content === "string" && data.content) {
-      if (queryVec && !Array.isArray(data.embedding)) return;
-      const score = queryVec
-        ? cosineSimilarity(queryVec, data.embedding)
-        : keywordSimilarity(query, `${data.title || ""} ${data.category || ""} ${data.content}`);
-      if (!queryVec && score === 0) return;
+      const vectorScore =
+        queryVec && Array.isArray(data.embedding) && data.embedding.length === queryVec.length
+          ? cosineSimilarity(queryVec, data.embedding)
+          : 0;
+      const keywordScore = keywordSimilarity(
+        query,
+        `${data.title || ""} ${data.category || ""} ${data.content}`
+      );
+      const score = queryVec ? vectorScore * 0.7 + keywordScore * 0.3 : keywordScore;
+      if (score < 0.05) return;
       scored.push({
         id: doc.id,
         title: data.title || "",

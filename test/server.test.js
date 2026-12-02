@@ -33,6 +33,17 @@ test("health endpoint responds without contacting external services", async () =
   assert.equal((await response.json()).ok, true);
 });
 
+test("liveness and readiness endpoints are separate", async () => {
+  const live = await fetch(`${baseUrl}/health/live`);
+  assert.equal(live.status, 200);
+  assert.equal((await live.json()).ok, true);
+
+  const ready = await fetch(`${baseUrl}/health/ready`);
+  const readyData = await ready.json();
+  assert.ok([200, 503].includes(ready.status));
+  assert.equal(typeof readyData.ok, "boolean");
+});
+
 test("backend allows the canonical and configured web origins", async () => {
   for (const origin of [
     "https://techsmartfix-it.org",

@@ -244,7 +244,7 @@
           </div>
           <div class="flex flex-wrap gap-3 pt-1">
             <button type="button" id="btn-email-update" class="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 transition">
-              ส่งอัปเดตผ่านอีเมล (1 คลิก)
+              เปิดร่างอีเมลอัปเดตข้อมูล
             </button>
           </div>
           <p id="upd-feedback" class="text-xs text-emerald-400 hidden"></p>
@@ -296,12 +296,15 @@
 
     async function checkBackendHealth() {
       try {
-        const res = await fetch(cfg.api.healthEndpoint);
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 8000);
+        const res = await fetch(cfg.api.healthEndpoint, { signal: controller.signal });
+        clearTimeout(timeout);
         const data = await res.json();
         if (!res.ok || data?.ok !== true) throw new Error('Backend health check failed');
-        if (!hasChatActivity) demoStatus.textContent = 'Backend พร้อมรับคำขอ';
+        if (!hasChatActivity) demoStatus.textContent = 'API และ dependency พร้อมให้บริการ';
       } catch {
-        if (!hasChatActivity) demoStatus.textContent = 'Backend ยังไม่พร้อมให้บริการ';
+        if (!hasChatActivity) demoStatus.textContent = 'ยังไม่สามารถยืนยันสถานะ readiness';
       }
     }
 
@@ -335,11 +338,15 @@
       appendMessage('user', question);
       demoStatus.textContent = 'กำลังค้นหาข้อมูลในฐาน RAG...';
       try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 20000);
         const res = await fetch(cfg.api.chatEndpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: question, source: 'landing-demo' })
+          body: JSON.stringify({ message: question, source: 'landing-demo' }),
+          signal: controller.signal
         });
+        clearTimeout(timeout);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (data?.ok !== true || typeof data.reply !== 'string' || typeof data.fallback !== 'boolean') {
@@ -383,7 +390,7 @@
       const subject = encodeURIComponent(`[RAG-UPDATE][${cat}] ${title}`);
       const body = encodeURIComponent(`Category: ${cat}\nTitle: ${title}\n---\n${content}`);
       window.location.href = `mailto:${cfg.updateEmail}?subject=${subject}&body=${body}`;
-      updFeedback.textContent = `เปิดหน้าต่างส่งอีเมลไปยัง ${cfg.updateEmail} เรียบร้อยแล้ว`;
+      updFeedback.textContent = `เปิดร่างอีเมลไปยัง ${cfg.updateEmail} แล้ว กรุณากด Send ในโปรแกรมอีเมล และระบบไม่ยืนยันการบันทึกจนกว่าจะได้รับการตอบรับ`;
       updFeedback.classList.remove('hidden');
     });
 

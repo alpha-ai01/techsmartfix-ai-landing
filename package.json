@@ -3,9 +3,12 @@
   "version": "1.0.0",
   "type": "module",
   "description": "",
-  "main": "site-config.js",
+  "main": "server.js",
   "scripts": {
-    "test": "node --test"
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test",
+    "check": "node --check server.js && node --check rag-service.js && node --check src/index.js && node --check site-config.js"
   },
   "repository": {
     "type": "git",

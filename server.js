@@ -7,6 +7,7 @@ import {
   ingestKnowledgeUpdate,
   NO_RAG_ANSWER,
   retrieveRelevantChunks,
+  checkFirestoreReadiness,
 } from "./rag-service.js";
 
 const app = express();
@@ -34,7 +35,7 @@ app.use((req, res, next) => {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Webhook-Secret");
     res.setHeader("Access-Control-Max-Age", "600");
   }
   if (req.method === "OPTIONS") {
@@ -44,8 +45,29 @@ app.use((req, res, next) => {
 });
 app.use(express.json({ limit: "1mb" }));
 
-app.get("/health", (_req, res) => {
+app.get(["/health", "/health/live"], (_req, res) => {
   res.status(200).json({ ok: true, service: "techsmartfix-rag-backend" });
+});
+
+app.get("/health/ready", async (_req, res) => {
+  try {
+    const result = await checkFirestoreReadiness();
+    res.status(result.ok ? 200 : 503).json({
+      ok: result.ok,
+      service: "techsmartfix-rag-backend",
+      checks: {
+        firestore: result.ok ? "ready" : "unavailable",
+        geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
+        webhookConfigured: Boolean(process.env.RAG_UPDATE_SECRET),
+      },
+    });
+  } catch {
+    res.status(503).json({
+      ok: false,
+      service: "techsmartfix-rag-backend",
+      checks: { firestore: "unavailable", geminiConfigured: Boolean(process.env.GEMINI_API_KEY), webhookConfigured: Boolean(process.env.RAG_UPDATE_SECRET) },
+    });
+  }
 });
 
 app.post("/api/knowledge/update", async (req, res) => {
@@ -119,27 +141,20 @@ app.post("/api/demo-chat", geminiRateLimit, async (req, res) => {
   }
 });
 
-app.post("/api/rag/query", geminiRateLimit, async (req, res) => {
-  try {
-    const { query, topK } = req.body || {};
-    if (typeof query !== "string" || !query.trim() || query.length > 2_000) {
-      return res.status(400).json({ ok: false, error: "Invalid query" });
-    }
-    const matches = await retrieveRelevantChunks(query.trim(), topK);
-    return res.status(200).json({ ok: true, matches });
-  } catch (err) {
-    if (err.code === "QUOTA_EXHAUSTED" || err.status === 429) {
-      return res.status(429).json({ ok: false, error: "Quota exhausted; no retry attempted" });
-    }
-    console.error("POST /api/rag/query failed:", err.code || err.status || "unknown");
-    return res.status(503).json({ ok: false, error: "RAG query unavailable" });
-  }
-});
+app.post("/api/rag/query", (_req, res) =>
+  res.status(404).json({ ok: false, error: "Endpoint disabled" })
+);
 
 export { app };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log(`Server listening on port ${PORT}`);
   });
+  for (const signal of ["SIGTERM", "SIGINT"]) {
+    process.once(signal, () => {
+      server.close(() => process.exit(0));
+      setTimeout(() => process.exit(1), 10_000).unref();
+    });
+  }
 }

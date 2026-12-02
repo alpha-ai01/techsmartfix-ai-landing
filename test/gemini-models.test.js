@@ -4,7 +4,20 @@ import {
   generateChatResponse,
   generateEmbedding,
   keywordSimilarity,
+  isEmbeddingLocationError,
 } from "../rag-service.js";
+
+test("only precise location unsupported 400 errors are classified for keyword fallback", () => {
+  assert.equal(
+    isEmbeddingLocationError({ status: 400, message: "Location is not supported for this model" }),
+    true
+  );
+  assert.equal(
+    isEmbeddingLocationError({ status: 400, message: "Invalid argument: model not found" }),
+    false
+  );
+  assert.equal(isEmbeddingLocationError({ status: 404, message: "Location is not supported" }), false);
+});
 
 test("embedding errors preserve the Gemini HTTP status and response body", async () => {
   const originalFetch = globalThis.fetch;
