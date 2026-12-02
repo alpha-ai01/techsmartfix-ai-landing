@@ -52,10 +52,9 @@ test("Firestore loads a service-account file from GOOGLE_APPLICATION_CREDENTIALS
   }
 });
 
-test("Firestore reports malformed inline service-account JSON as a configuration error", () => {
+test("Import remains successful for malformed inline credentials until readiness initializes Firestore", () => {
   const result = importRagService({ FIREBASE_SERVICE_ACCOUNT_JSON: "{not-json}" });
-  assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /Invalid FIREBASE_SERVICE_ACCOUNT_JSON: expected a valid JSON service account/);
+  assert.equal(result.status, 0, result.stderr);
 });
 
 test("Firestore uses ADC when explicit credential settings are empty", () => {

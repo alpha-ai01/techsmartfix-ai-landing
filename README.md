@@ -52,7 +52,7 @@ npm start
 npm run dev
 ```
 
-The `/health/live` endpoint is process-only. `/health/ready` performs a bounded Firestore check and reports provider configuration presence without exposing secrets.
+The `/health/live` endpoint is process-only and does not initialize Firebase or call Gemini. `/health/ready` performs a bounded Firestore read with a maximum 5-second timeout and reports only safe dependency status. `/health` is retained as a liveness-compatible alias and must not be interpreted as full readiness.
 
 ## Configuration status
 

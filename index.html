@@ -294,17 +294,63 @@
     const demoStatus = document.getElementById('demo-status');
     let hasChatActivity = false;
 
-    async function checkBackendHealth() {
+    async function fetchHealth(url, timeoutMs) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 8000);
-        const res = await fetch(cfg.api.healthEndpoint, { signal: controller.signal });
+        return await fetch(url, {
+          signal: controller.signal,
+          cache: 'no-store',
+          headers: { 'Accept': 'application/json' }
+        });
+      } finally {
         clearTimeout(timeout);
-        const data = await res.json();
-        if (!res.ok || data?.ok !== true) throw new Error('Backend health check failed');
-        if (!hasChatActivity) demoStatus.textContent = 'API และ dependency พร้อมให้บริการ';
-      } catch {
-        if (!hasChatActivity) demoStatus.textContent = 'ยังไม่สามารถยืนยันสถานะ readiness';
+      }
+    }
+
+    async function checkBackendHealth() {
+      if (hasChatActivity) return;
+      demoStatus.textContent = 'กำลังตรวจสอบ API...';
+      try {
+        const live = await fetchHealth(cfg.api.liveEndpoint, 5000);
+        if (!live.ok) {
+          demoStatus.textContent = live.status === 404
+            ? 'API route ยังไม่ได้ติดตั้งบน deployment ปัจจุบัน'
+            : `API ไม่พร้อมให้บริการ (HTTP ${live.status})`;
+          return;
+        }
+        let liveData;
+        try {
+          liveData = await live.json();
+        } catch {
+          demoStatus.textContent = 'ได้รับ response ไม่ถูกต้องจาก API';
+          return;
+        }
+        if (liveData?.ok !== true || liveData?.status !== 'live') {
+          demoStatus.textContent = 'API ไม่ผ่าน liveness';
+          return;
+        }
+
+        demoStatus.textContent = 'API ทำงานอยู่ กำลังตรวจ readiness...';
+        const ready = await fetchHealth(cfg.api.healthEndpoint, 8000);
+        if (!ready.ok) {
+          demoStatus.textContent = ready.status === 503
+            ? 'API ทำงานอยู่แต่ dependency ยังไม่พร้อม'
+            : `Readiness ไม่พร้อม (HTTP ${ready.status})`;
+          return;
+        }
+        const readyData = await ready.json();
+        if (readyData?.ok === true) {
+          demoStatus.textContent = 'API และ dependency พร้อมให้บริการ';
+        } else {
+          demoStatus.textContent = 'Dependency ยังไม่พร้อมให้บริการ';
+        }
+      } catch (error) {
+        if (error?.name === 'AbortError') {
+          demoStatus.textContent = 'หมดเวลาตรวจสอบ API';
+        } else {
+          demoStatus.textContent = 'ไม่สามารถเชื่อมต่อ API ได้';
+        }
       }
     }
 

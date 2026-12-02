@@ -11,6 +11,8 @@ window.SITE_CONFIG = {
 
   // 2. ตั้งค่า API ระบบหลังบ้าน (Render) สำหรับกล่อง Demo Chat
   api: {
+    baseOrigin: "https://techsmartfix-ai-landing.onrender.com",
+    liveEndpoint: "https://techsmartfix-ai-landing.onrender.com/health/live",
     healthEndpoint: "https://techsmartfix-ai-landing.onrender.com/health/ready",
     chatEndpoint: "https://techsmartfix-ai-landing.onrender.com/api/demo-chat"
   },

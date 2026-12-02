@@ -28,9 +28,18 @@ after(async () => {
 });
 
 test("health endpoint responds without contacting external services", async () => {
-  const response = await fetch(`${baseUrl}/health`);
-  assert.equal(response.status, 200);
-  assert.equal((await response.json()).ok, true);
+  delete process.env.GEMINI_API_KEY;
+  delete process.env.RAG_UPDATE_SECRET;
+  delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
+
+  for (const path of ["/health", "/health/live"]) {
+    const response = await fetch(`${baseUrl}${path}`);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.ok, true);
+    assert.equal(body.status, "live");
+  }
 });
 
 test("liveness and readiness endpoints are separate", async () => {
@@ -42,6 +51,7 @@ test("liveness and readiness endpoints are separate", async () => {
   const readyData = await ready.json();
   assert.ok([200, 503].includes(ready.status));
   assert.equal(typeof readyData.ok, "boolean");
+  assert.doesNotMatch(JSON.stringify(readyData), /PRIVATE KEY|credential|stack|service account/i);
 });
 
 test("backend allows the canonical and configured web origins", async () => {

@@ -36,9 +36,9 @@ This document describes the repository-verified request and data flows. It does 
 
 ## Health model
 
-- `/health/live`: process is alive; no external dependency call.
+- `/health/live`: process is alive; no external dependency call or Firebase initialization.
 - `/health/ready`: bounded Firestore probe plus configuration status.
-- `/health` remains a legacy liveness alias.
+- `/health`: backward-compatible liveness alias; not readiness.
 
 ## Security boundaries
 

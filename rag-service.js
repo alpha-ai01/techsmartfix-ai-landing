@@ -52,7 +52,12 @@ function initFirestore() {
   return getFirestore();
 }
 
-const db = initFirestore();
+let db;
+function getDb() {
+  if (!db) db = initFirestore();
+  return db;
+}
+
 const COLLECTION_NAME = process.env.RAG_COLLECTION || "rag_knowledge";
 const EMBEDDING_MODEL = process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-001";
 const CHAT_MODEL = process.env.GEMINI_CHAT_MODEL || "gemini-3.5-flash-lite";
@@ -219,9 +224,9 @@ export async function ingestKnowledgeUpdate({
     savedDocs.push({ id: docId, chunk_index: i + 1, length: chunkContent.length });
   }
 
-  const collection = db.collection(COLLECTION_NAME);
+  const collection = getDb().collection(COLLECTION_NAME);
   const previous = await collection.where("title", "==", title).get();
-  const batch = db.batch();
+  const batch = getDb().batch();
   const replacementIds = new Set(records.map(({ docId }) => docId));
   let writeCount = 0;
 
@@ -299,21 +304,28 @@ export function isEmbeddingLocationError(error) {
   );
 }
 
-export async function checkFirestoreReadiness() {
-  const timeoutMs = Math.max(500, Math.min(5_000, Number(process.env.READINESS_TIMEOUT_MS) || 2_000));
-  let timeout;
+export async function checkFirestoreReadiness({
+  timeoutMs,
+  firestore = null,
+} = {}) {
+  const effectiveTimeout = Math.max(
+    250,
+    Math.min(5_000, Number(timeoutMs ?? process.env.READINESS_TIMEOUT_MS) || 2_000)
+  );
+  let timeoutId;
   try {
+    const database = firestore || getDb();
     await Promise.race([
-      db.collection(COLLECTION_NAME).limit(1).get(),
+      database.collection(COLLECTION_NAME).limit(1).get(),
       new Promise((_, reject) => {
-        timeout = setTimeout(() => reject(new Error("Firestore readiness timeout")), timeoutMs);
+        timeoutId = setTimeout(() => reject(new Error("timeout")), effectiveTimeout);
       }),
     ]);
     return { ok: true };
-  } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Unknown error" };
+  } catch {
+    return { ok: false };
   } finally {
-    clearTimeout(timeout);
+    if (timeoutId) clearTimeout(timeoutId);
   }
 }
 
@@ -326,7 +338,7 @@ export async function retrieveRelevantChunks(query, topK = 4, apiKey = process.e
     if (!isEmbeddingLocationError(error)) throw error;
   }
 
-  const snap = await db
+  const snap = await getDb()
     .collection(COLLECTION_NAME)
     .orderBy("updated_at", "desc")
     .limit(250)

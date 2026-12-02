@@ -14,6 +14,8 @@ Use for backend, RAG, Worker, or provider incidents. Do not mutate live resource
 2. Call `/health/live`.
 3. Call `/health/ready`.
 4. Verify Start Command and `PORT`.
+5. `/health/live` 404 means the deployed revision does not contain this repair.
+6. `/health/ready` timeout may indicate credential, Firestore access, or network delay; the route should return 503 within the configured timeout after deployment.
 
 ### Firestore unavailable
 

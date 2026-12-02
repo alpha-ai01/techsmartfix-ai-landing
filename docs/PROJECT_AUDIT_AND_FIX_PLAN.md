@@ -25,6 +25,8 @@ Tracks audit findings, source fixes, evidence, and remaining external blockers.
 | P1 | email UI implied sync/success | Fixed | honest draft instructions |
 | P1 | public RAG dump endpoint was exposed | Disabled | `/api/rag/query` now 404 |
 | P2 | no CI workflow | Added | `.github/workflows/ci.yml` |
+| P0 | live `/health/live` returned 404 | Fixed in source; deployment pending | liveness route and lazy Firebase initialization |
+| P0 | live `/health/ready` timed out | Bounded to 5 seconds; deployment pending | redacted timeout/unavailable response |
 
 ## Remaining risks
 

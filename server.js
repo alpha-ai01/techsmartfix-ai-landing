@@ -45,8 +45,12 @@ app.use((req, res, next) => {
 });
 app.use(express.json({ limit: "1mb" }));
 
-app.get(["/health", "/health/live"], (_req, res) => {
-  res.status(200).json({ ok: true, service: "techsmartfix-rag-backend" });
+app.get("/health/live", (_req, res) => {
+  res.status(200).json({ ok: true, service: "techsmartfix-rag-backend", status: "live" });
+});
+
+app.get("/health", (_req, res) => {
+  res.status(200).json({ ok: true, service: "techsmartfix-rag-backend", status: "live" });
 });
 
 app.get("/health/ready", async (_req, res) => {
