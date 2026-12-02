@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { generateChatResponse, generateEmbedding } from "../rag-service.js";
+import {
+  generateChatResponse,
+  generateEmbedding,
+  keywordSimilarity,
+} from "../rag-service.js";
 
 test("embedding errors preserve the Gemini HTTP status and response body", async () => {
   const originalFetch = globalThis.fetch;
@@ -19,6 +23,19 @@ test("embedding errors preserve the Gemini HTTP status and response body", async
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("keyword similarity retrieves matching Thai and English terms", () => {
+  const relevant = keywordSimilarity(
+    "ซ่อมหน้าจอ iPhone",
+    "บริการซ่อมหน้าจอ iPhone เปลี่ยนจอและตรวจเช็กเครื่อง"
+  );
+  const unrelated = keywordSimilarity(
+    "ซ่อมหน้าจอ iPhone",
+    "บริการจัดส่งสินค้าและอุปกรณ์เสริม"
+  );
+
+  assert.ok(relevant > unrelated);
 });
 
 test("chat falls back once from Gemini 3.5 Flash Lite to 3.1 Flash Lite on quota", async () => {

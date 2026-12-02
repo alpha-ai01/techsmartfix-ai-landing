@@ -219,9 +219,48 @@ function cosineSimilarity(a = [], b = []) {
   return normA && normB ? dot / (Math.sqrt(normA) * Math.sqrt(normB)) : 0;
 }
 
+function keywordTerms(text) {
+  const terms = new Set();
+  const tokens = text.toLocaleLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) || [];
+  for (const token of tokens) {
+    if (/\p{Script=Thai}/u.test(token)) {
+      const characters = Array.from(token);
+      if (characters.length === 1) terms.add(token);
+      for (let i = 0; i < characters.length - 1; i++) {
+        terms.add(characters.slice(i, i + 2).join(""));
+      }
+    } else {
+      terms.add(token);
+    }
+  }
+  return terms;
+}
+
+export function keywordSimilarity(query, documentText) {
+  const queryTerms = keywordTerms(query);
+  if (!queryTerms.size) return 0;
+
+  const documentTerms = keywordTerms(documentText);
+  let matches = 0;
+  for (const term of queryTerms) {
+    if (documentTerms.has(term)) matches++;
+  }
+  return matches / queryTerms.size;
+}
+
+function isEmbeddingLocationError(error) {
+  return error.status === 400 || /location is not supported/i.test(error.message || "");
+}
+
 // ค้นหา Chunk ที่เกี่ยวข้องกับคำถามลูกค้ามากที่สุดจาก Firestore
 export async function retrieveRelevantChunks(query, topK = 4, apiKey = process.env.GEMINI_API_KEY) {
-  const queryVec = await generateEmbedding(query, apiKey);
+  let queryVec;
+  try {
+    queryVec = await generateEmbedding(query, apiKey);
+  } catch (error) {
+    if (!isEmbeddingLocationError(error)) throw error;
+  }
+
   const snap = await db
     .collection(COLLECTION_NAME)
     .orderBy("updated_at", "desc")
@@ -231,8 +270,12 @@ export async function retrieveRelevantChunks(query, topK = 4, apiKey = process.e
   const scored = [];
   snap.forEach((doc) => {
     const data = doc.data();
-    if (Array.isArray(data.embedding) && data.content) {
-      const score = cosineSimilarity(queryVec, data.embedding);
+    if (typeof data.content === "string" && data.content) {
+      if (queryVec && !Array.isArray(data.embedding)) return;
+      const score = queryVec
+        ? cosineSimilarity(queryVec, data.embedding)
+        : keywordSimilarity(query, `${data.title || ""} ${data.category || ""} ${data.content}`);
+      if (!queryVec && score === 0) return;
       scored.push({
         id: doc.id,
         title: data.title || "",
