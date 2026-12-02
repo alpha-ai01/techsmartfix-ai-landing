@@ -1,6 +1,25 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { generateChatResponse } from "../rag-service.js";
+import { generateChatResponse, generateEmbedding } from "../rag-service.js";
+
+test("embedding errors preserve the Gemini HTTP status and response body", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () =>
+    new Response('{"error":{"code":404,"message":"Unsupported embedding model"}}', {
+      status: 404,
+    });
+
+  try {
+    await assert.rejects(
+      generateEmbedding("คำถาม", "test-api-key"),
+      (error) =>
+        error.status === 404 &&
+        error.message.includes("Unsupported embedding model")
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
 
 test("chat falls back once from Gemini 3.5 Flash Lite to 3.1 Flash Lite on quota", async () => {
   const originalFetch = globalThis.fetch;

@@ -114,7 +114,9 @@ export async function generateEmbedding(text, apiKey) {
   }
 
   if (!res.ok) {
-    throw new Error(`Embedding API HTTP ${res.status}: ${bodyText}`);
+    const err = new Error(`Embedding API HTTP ${res.status}: ${bodyText}`);
+    err.status = res.status;
+    throw err;
   }
 
   const data = JSON.parse(bodyText);
