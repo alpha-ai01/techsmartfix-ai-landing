@@ -58,7 +58,7 @@ The `/health/live` endpoint is process-only. `/health/ready` performs a bounded 
 
 **Verified:** repository, branch, baseline commit, source hostnames found, and local test behavior.
 
-**Inferred:** `bot.techsmartfix-it.org` is the source-consistent canonical candidate because it is used by the deployed-worker configuration and DNS evidence.
+**Verified by user:** `techsmartfix-ai-landing.onrender.com` is the canonical backend hostname.
 
 **Not yet verified:** Render custom-domain attachment and live Firestore/Gemini behavior require Dashboard or authenticated provider access.
 

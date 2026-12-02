@@ -16,7 +16,7 @@ Tracks audit findings, source fixes, evidence, and remaining external blockers.
 
 | Severity | Finding | Status | Evidence |
 |---|---|---|---|
-| P0 | old and candidate backend hosts differed | Source repaired | `site-config.js`, `wrangler.toml`, DNS evidence |
+| P0 | old and candidate backend hosts differed | Canonical host aligned | `techsmartfix-ai-landing.onrender.com` |
 | P1 | health endpoint was liveness only | Fixed | `/health/live` and `/health/ready` |
 | P1 | package metadata lacked start/check/dev scripts | Fixed | `package.json` |
 | P1 | every embedding 400 was location fallback | Fixed | exact location classifier |
