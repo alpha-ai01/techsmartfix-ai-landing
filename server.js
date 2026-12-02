@@ -10,6 +10,7 @@ import {
 } from "./rag-service.js";
 
 const app = express();
+app.set("trust proxy", 1);
 const PORT = process.env.PORT || 3000;
 const siteOrigins = ["https://techsmartfix-it.org", "https://www.techsmartfix-it.org"];
 const allowedOrigins = new Set(
@@ -109,7 +110,11 @@ app.post("/api/demo-chat", geminiRateLimit, async (req, res) => {
     if (err.code === "QUOTA_EXHAUSTED" || err.status === 429) {
       return res.status(200).json({ ok: true, reply: quotaFallback, sources: [], fallback: true });
     }
-    console.error("POST /api/demo-chat failed:", err.code || err.status || "unknown");
+    console.error("POST /api/demo-chat failed:", {
+      message: err.message,
+      status: err.status,
+      stack: err.stack,
+    });
     return res.status(503).json({ ok: false, reply: NO_RAG_ANSWER, fallback: true });
   }
 });
