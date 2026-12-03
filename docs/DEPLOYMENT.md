@@ -34,7 +34,7 @@ Keep the static build; source uses relative assets and `site-config.js`. Verify 
 1. Verify service URL and custom-domain attachment.
 2. Set Start Command to `npm start`.
 3. Set Node.js 20.
-4. Configure health check `/health/live` or `/health/ready`.
+4. Set **Health Check Path** to `/health/live`. This checks process liveness without making deploy health depend on Firestore availability.
 5. Configure secrets without displaying values.
 6. Deploy a reviewed commit.
 
@@ -59,4 +59,11 @@ Revert/rollback the repository commit first. Each provider uses an independent r
 
 ## Verification status
 
-Not yet verified: live Render, Pages, Firebase, Gemini, and Worker deployment state.
+Latest verification (2026-12-03):
+
+- Render `/health/live`: HTTP 200.
+- Render `/health/ready`: HTTP 200; Firestore ready and Gemini/webhook configuration present.
+- Live demo-chat request: HTTP 200 with the safe no-evidence fallback and no sources. This confirms the route responds, but does not confirm a grounded Gemini chat or retrieval result.
+- Email Worker unit tests and Wrangler dry-run passed. Live Email Routing delivery was not tested.
+- Production dependency audit: 0 vulnerabilities. Full audit still reports vulnerabilities in development tooling; forced fixes require breaking tool downgrades and were not applied.
+- The Render Dashboard Health Check Path was not inspected or changed; set it to `/health/live`.
