@@ -8,6 +8,9 @@ import {
   NO_RAG_ANSWER,
   retrieveRelevantChunks,
   checkFirestoreReadiness,
+  getUsageMetrics,
+  recordChatMetric,
+  recordKnowledgeUpdateMetric,
 } from "./rag-service.js";
 
 const app = express();
@@ -27,6 +30,13 @@ const geminiRateLimit = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { ok: false, reply: NO_RAG_ANSWER, fallback: true },
+});
+const metricsRateLimit = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { ok: false, error: "Too many metrics requests" },
 });
 
 app.use((req, res, next) => {
@@ -51,6 +61,12 @@ app.get("/health/live", (_req, res) => {
 
 app.get("/health", (_req, res) => {
   res.status(200).json({ ok: true, service: "techsmartfix-rag-backend", status: "live" });
+});
+
+app.get("/api/metrics", metricsRateLimit, async (_req, res) => {
+  const metrics = await getUsageMetrics({ firestore: app.locals.metricsFirestore });
+  res.setHeader("Cache-Control", "no-store");
+  return res.status(200).json({ ok: true, metrics });
 });
 
 app.get("/health/ready", async (_req, res) => {
@@ -110,6 +126,9 @@ app.post("/api/knowledge/update", async (req, res) => {
       apiKey: process.env.GEMINI_API_KEY,
     });
 
+    void recordKnowledgeUpdateMetric(result.chunks_saved, {
+      firestore: app.locals.metricsFirestore,
+    });
     return res.status(200).json({ ok: true, data: result });
   } catch (err) {
     if (err.code === "QUOTA_EXHAUSTED" || err.status === 429) {
@@ -129,10 +148,21 @@ app.post("/api/demo-chat", geminiRateLimit, async (req, res) => {
     return res.status(400).json({ ok: false, reply: NO_RAG_ANSWER, error: "Invalid message" });
   }
 
+  const startedAt = Date.now();
   try {
     const result = await generateGroundedAnswer(message.trim());
+    void recordChatMetric({
+      grounded: result.fallback !== true,
+      latencyMs: Date.now() - startedAt,
+      firestore: app.locals.metricsFirestore,
+    });
     return res.status(200).json({ ok: true, ...result });
   } catch (err) {
+    void recordChatMetric({
+      grounded: false,
+      latencyMs: Date.now() - startedAt,
+      firestore: app.locals.metricsFirestore,
+    });
     if (err.code === "QUOTA_EXHAUSTED" || err.status === 429) {
       return res.status(200).json({ ok: true, reply: quotaFallback, sources: [], fallback: true });
     }

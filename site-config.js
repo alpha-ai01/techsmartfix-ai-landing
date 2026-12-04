@@ -14,7 +14,8 @@ window.SITE_CONFIG = {
     baseOrigin: "https://techsmartfix-ai-landing.onrender.com",
     liveEndpoint: "https://techsmartfix-ai-landing.onrender.com/health/live",
     healthEndpoint: "https://techsmartfix-ai-landing.onrender.com/health/ready",
-    chatEndpoint: "https://techsmartfix-ai-landing.onrender.com/api/demo-chat"
+    chatEndpoint: "https://techsmartfix-ai-landing.onrender.com/api/demo-chat",
+    metricsEndpoint: "https://techsmartfix-ai-landing.onrender.com/api/metrics"
   },
 
   // 3. ตั้งค่าอีเมลสำหรับรับส่งข้อมูลอัปเดต (รองรับทั้งกดส่งเมลและ Cloudflare Email Routing)

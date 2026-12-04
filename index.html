@@ -15,6 +15,8 @@
     body { font-family: 'IBM Plex Sans Thai', sans-serif; background-color: #070d19; color: #f1f5f9; }
     .glass-card { background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(14px); border: 1px solid rgba(52, 211, 153, 0.16); }
     .emerald-glow { box-shadow: 0 0 40px -10px rgba(16, 185, 129, 0.28); }
+    @keyframes telemetry-pulse { 50% { opacity: .4; box-shadow: 0 0 0 5px rgba(16,185,129,.08); } }
+    .telemetry-pulse { animation: telemetry-pulse 1.8s ease-in-out infinite; }
   </style>
 </head>
 <body class="antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
@@ -77,16 +79,60 @@
         </div>
       </div>
 
-      <!-- Hero Image Slot (ใส่รูป hero.webp ใน assets/ ได้ทันที) -->
+      <!-- Live usage telemetry dashboard -->
       <div class="lg:col-span-6">
         <div class="glass-card relative aspect-video w-full overflow-hidden rounded-2xl p-2 emerald-glow">
-          <img id="img-hero" alt="TechSmartFix AI Dashboard" class="hidden h-full w-full rounded-xl object-cover" />
-          <div id="placeholder-hero" class="flex h-full w-full flex-col items-center justify-center rounded-xl border border-dashed border-emerald-500/30 bg-slate-900/80 p-6 text-center">
-            <div class="mb-3 rounded-xl bg-emerald-500/10 p-3 text-emerald-400">
-              <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          <div class="flex h-full flex-col rounded-xl border border-emerald-500/15 bg-[#0B1120] p-3 sm:p-5" aria-label="Live usage telemetry dashboard">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="truncate text-[10px] font-bold tracking-[.16em] text-emerald-300 sm:text-xs">RAG USAGE TELEMETRY</p>
+                <p class="mt-0.5 truncate text-[9px] text-slate-500 sm:text-[11px]">สถิติการใช้งานแบบเรียลไทม์</p>
+              </div>
+              <div class="flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-1">
+                <span id="metrics-live-dot" class="h-1.5 w-1.5 rounded-full bg-emerald-400 telemetry-pulse"></span>
+                <span id="metrics-live-label" class="text-[9px] font-bold tracking-wider text-emerald-300 sm:text-[10px]">LIVE</span>
+              </div>
             </div>
-            <p class="text-sm font-semibold text-slate-200">พื้นที่ภาพปกหลัก (สัดส่วน 16:9)</p>
-            <p class="mt-1 text-xs text-slate-400">วางไฟล์ <code class="text-emerald-400">assets/hero.webp</code> หรือแก้ลิงก์ใน <code class="text-cyan-400">site-config.js</code> ภาพจะแสดงอัตโนมัติ</p>
+
+            <div class="mt-3 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-3">
+              <div class="min-w-0 rounded-lg border border-slate-800 bg-slate-900/70 p-2 sm:rounded-xl sm:p-3">
+                <p class="truncate text-[8px] text-slate-400 sm:text-[10px]">Knowledge Chunks</p>
+                <p id="metrics-knowledge" class="mt-1 truncate text-base font-bold text-white sm:text-xl">—</p>
+                <p class="truncate text-[8px] text-slate-500 sm:text-[9px]">ข้อมูลใน RAG</p>
+              </div>
+              <div class="min-w-0 rounded-lg border border-slate-800 bg-slate-900/70 p-2 sm:rounded-xl sm:p-3">
+                <p class="truncate text-[8px] text-slate-400 sm:text-[10px]">Avg Response</p>
+                <p class="mt-1 truncate text-base font-bold text-cyan-300 sm:text-xl"><span id="metrics-latency">—</span><span class="ml-1 text-[9px] font-medium text-slate-400 sm:text-xs">ms</span></p>
+                <p class="truncate text-[8px] text-slate-500 sm:text-[9px]">เวลาเฉลี่ยตอบกลับ</p>
+              </div>
+              <div class="min-w-0 rounded-lg border border-slate-800 bg-slate-900/70 p-2 sm:rounded-xl sm:p-3">
+                <p class="truncate text-[8px] text-slate-400 sm:text-[10px]">Grounded Hit Rate</p>
+                <p class="mt-1 truncate text-base font-bold text-emerald-300 sm:text-xl"><span id="metrics-grounded-rate">—</span><span class="ml-0.5 text-[9px] font-medium text-slate-400 sm:text-xs">%</span></p>
+                <p class="truncate text-[8px] text-slate-500 sm:text-[9px]">คำตอบอ้างอิงฐานข้อมูล</p>
+              </div>
+            </div>
+
+            <div class="mt-3 flex min-h-0 flex-1 flex-col rounded-lg border border-slate-800/80 bg-slate-900/50 px-2 pt-2 sm:mt-4 sm:rounded-xl sm:px-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <p class="text-[9px] font-semibold text-slate-200 sm:text-[11px]">Requests • 24 ชั่วโมงล่าสุด</p>
+                  <p id="metrics-total-requests" class="text-[8px] text-slate-500 sm:text-[9px]">กำลังโหลด...</p>
+                </div>
+                <div class="flex shrink-0 items-center gap-2 text-[8px] text-slate-400 sm:gap-3 sm:text-[9px]">
+                  <span class="flex items-center gap-1"><i class="h-1.5 w-1.5 rounded-full bg-emerald-400"></i>Grounded</span>
+                  <span class="flex items-center gap-1"><i class="h-1.5 w-1.5 rounded-full bg-amber-400"></i>Fallback</span>
+                </div>
+              </div>
+              <div id="metrics-chart-wrap" class="relative mt-1 min-h-0 flex-1">
+                <svg id="metrics-chart" class="h-full w-full overflow-visible" viewBox="0 0 720 170" role="group" aria-label="Hourly grounded and fallback chat requests">
+                  <path d="M32 20H712M32 70H712M32 120H712" stroke="#263448" stroke-width="1"/>
+                  <text x="32" y="158" fill="#64748B" font-size="10">24h ago</text>
+                  <text x="712" y="158" fill="#64748B" font-size="10" text-anchor="end">now</text>
+                </svg>
+                <div id="metrics-tooltip" class="pointer-events-none absolute z-10 hidden min-w-32 rounded-lg border border-slate-700 bg-slate-950/95 px-2.5 py-2 text-[10px] text-slate-200 shadow-xl"></div>
+              </div>
+            </div>
+            <p id="metrics-updated" class="mt-1.5 truncate text-right text-[8px] text-slate-600 sm:text-[9px]">Waiting for telemetry…</p>
           </div>
         </div>
       </div>
@@ -268,6 +314,147 @@
 
   <script>
     const cfg = window.SITE_CONFIG || {};
+    const metricsChart = document.getElementById('metrics-chart');
+    const metricsChartWrap = document.getElementById('metrics-chart-wrap');
+    const metricsTooltip = document.getElementById('metrics-tooltip');
+    const metricsLiveDot = document.getElementById('metrics-live-dot');
+    const metricsLiveLabel = document.getElementById('metrics-live-label');
+    let metricsRefreshPromise;
+
+    function renderMetricsChart(buckets) {
+      const chartWidth = 680;
+      const chartLeft = 32;
+      const chartBottom = 130;
+      const chartHeight = 100;
+      const slotWidth = chartWidth / 24;
+      const barWidth = 14;
+      const values = Array.from({ length: 24 }, (_, index) => {
+        const bucket = buckets[index] || {};
+        const date = new Date(bucket.hour);
+        const grounded = Number.isFinite(bucket.groundedHits) ? Math.max(0, bucket.groundedHits) : 0;
+        const fallback = Number.isFinite(bucket.fallbackCount) ? Math.max(0, bucket.fallbackCount) : 0;
+        const requests = Number.isFinite(bucket.requests) ? Math.max(0, bucket.requests) : grounded + fallback;
+        const validDate = Number.isNaN(date.getTime()) ? null : date;
+        const hour = validDate
+          ? validDate.toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+          : 'Unknown hour';
+        return { requests, grounded, fallback, hour, hourIso: validDate?.toISOString() || '' };
+      });
+      const maxRequests = Math.max(
+        1,
+        ...values.map(({ requests, grounded, fallback }) => Math.max(requests, grounded + fallback))
+      );
+      const grid = [30, 80, 130].map((y) =>
+        `<path d="M${chartLeft} ${y}H712" stroke="#263448" stroke-width="1"/>`
+      ).join('');
+      const bars = values.map((bucket, index) => {
+        const x = chartLeft + index * slotWidth + (slotWidth - barWidth) / 2;
+        const groundedHeight = bucket.grounded / maxRequests * chartHeight;
+        const fallbackHeight = bucket.fallback / maxRequests * chartHeight;
+        const fallbackY = chartBottom - groundedHeight - fallbackHeight;
+        const label = `${bucket.hour}: ${bucket.requests} requests`;
+        const groundedRect = groundedHeight > 0
+          ? `<rect x="${x}" y="${chartBottom - groundedHeight}" width="${barWidth}" height="${groundedHeight}" rx="2" fill="#10B981"/>`
+          : '';
+        const fallbackRect = fallbackHeight > 0
+          ? `<rect x="${x}" y="${fallbackY}" width="${barWidth}" height="${fallbackHeight}" rx="2" fill="#FBBF24"/>`
+          : '';
+        const tick = index % 6 === 0 || index === 23
+          ? `<text x="${x + barWidth / 2}" y="158" fill="#64748B" font-size="9" text-anchor="middle">${index === 23 ? 'now' : `${23 - index}h`}</text>`
+          : '';
+        return `<g>${groundedRect}${fallbackRect}<rect data-index="${index}" data-hour="${bucket.hourIso}" data-requests="${bucket.requests}" data-grounded="${bucket.grounded}" data-fallback="${bucket.fallback}" x="${chartLeft + index * slotWidth}" y="18" width="${slotWidth}" height="144" fill="transparent" tabindex="0" role="img" aria-label="${label}"/>${tick}</g>`;
+      }).join('');
+      metricsChart.innerHTML = `${grid}${bars}`;
+    }
+
+    function showMetricsTooltip(target, clientX, clientY) {
+      if (!target?.dataset?.index) return;
+      const requestCount = Number(target.dataset.requests) || 0;
+      const grounded = Number(target.dataset.grounded) || 0;
+      const fallback = Number(target.dataset.fallback) || 0;
+      const date = new Date(target.dataset.hour);
+      const hour = Number.isNaN(date.getTime())
+        ? 'Unknown hour'
+        : date.toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+      metricsTooltip.textContent = `${hour} · ${requestCount} requests · ${grounded} grounded · ${fallback} fallback`;
+      metricsTooltip.classList.remove('hidden');
+      const bounds = metricsChartWrap.getBoundingClientRect();
+      const left = Math.max(4, Math.min(bounds.width - metricsTooltip.offsetWidth - 4, clientX - bounds.left + 8));
+      const top = Math.max(0, clientY - bounds.top - metricsTooltip.offsetHeight - 8);
+      metricsTooltip.style.left = `${left}px`;
+      metricsTooltip.style.top = `${top}px`;
+    }
+
+    metricsChart.addEventListener('pointermove', (event) => {
+      showMetricsTooltip(event.target.closest('[data-index]'), event.clientX, event.clientY);
+    });
+    metricsChart.addEventListener('pointerleave', () => metricsTooltip.classList.add('hidden'));
+    metricsChart.addEventListener('focusin', (event) => {
+      const target = event.target.closest('[data-index]');
+      if (target) {
+        const bounds = target.getBoundingClientRect();
+        showMetricsTooltip(target, bounds.left + bounds.width / 2, bounds.top);
+      }
+    });
+    metricsChart.addEventListener('focusout', () => metricsTooltip.classList.add('hidden'));
+
+    function setMetricsConnection(isLive) {
+      metricsLiveLabel.textContent = isLive ? 'LIVE' : 'RECONNECTING';
+      metricsLiveLabel.classList.toggle('text-emerald-300', isLive);
+      metricsLiveLabel.classList.toggle('text-amber-300', !isLive);
+      metricsLiveDot.classList.toggle('bg-emerald-400', isLive);
+      metricsLiveDot.classList.toggle('bg-amber-400', !isLive);
+      metricsLiveDot.classList.toggle('telemetry-pulse', isLive);
+    }
+
+    function renderUsageMetrics(metrics) {
+      const number = (value) => Number.isFinite(value) ? Math.max(0, value) : 0;
+      document.getElementById('metrics-knowledge').textContent =
+        new Intl.NumberFormat().format(number(metrics.knowledgeChunks));
+      document.getElementById('metrics-latency').textContent =
+        new Intl.NumberFormat().format(number(metrics.averageResponseLatencyMs));
+      document.getElementById('metrics-grounded-rate').textContent =
+        number(metrics.groundedHitRate).toFixed(1);
+      document.getElementById('metrics-total-requests').textContent =
+        `${new Intl.NumberFormat().format(number(metrics.totalChatRequests))} total chat requests`;
+      document.getElementById('metrics-updated').textContent =
+        `Updated ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+      renderMetricsChart(Array.isArray(metrics.buckets) ? metrics.buckets : []);
+    }
+
+    function refreshMetrics() {
+      if (metricsRefreshPromise) return metricsRefreshPromise;
+      metricsRefreshPromise = (async () => {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 6000);
+        const url = cfg.api?.metricsEndpoint || `${cfg.api?.baseOrigin}/api/metrics`;
+        try {
+          const response = await fetch(url, {
+            signal: controller.signal,
+            cache: 'no-store',
+            headers: { 'Accept': 'application/json' }
+          });
+          if (!response.ok) throw new Error(`Metrics HTTP ${response.status}`);
+          const data = await response.json();
+          if (data?.ok !== true || !data.metrics || !Array.isArray(data.metrics.buckets)) {
+            throw new Error('Invalid metrics response');
+          }
+          renderUsageMetrics(data.metrics);
+          setMetricsConnection(true);
+        } catch {
+          setMetricsConnection(false);
+          document.getElementById('metrics-updated').textContent = 'Telemetry temporarily unavailable';
+        } finally {
+          clearTimeout(timeout);
+        }
+      })().finally(() => {
+        metricsRefreshPromise = null;
+      });
+      return metricsRefreshPromise;
+    }
+
+    void refreshMetrics();
+    setInterval(() => void refreshMetrics(), 10_000);
 
     // โหลดรูปภาพอัตโนมัติถ้ามีไฟล์อยู่จริง (ถ้าไม่มีจะแสดง Placeholder สวยงามไม่ขึ้นรูปแตก)
     function bindImageSlot(imgId, placeholderId, src) {
@@ -279,7 +466,6 @@
       img.src = src;
     }
 
-    bindImageSlot('img-hero', 'placeholder-hero', cfg.images?.hero);
     bindImageSlot('img-rag', 'placeholder-rag', cfg.images?.ragArch);
     bindImageSlot('img-growth', 'placeholder-growth', cfg.images?.growth);
 
@@ -383,16 +569,15 @@
       hasChatActivity = true;
       appendMessage('user', question);
       demoStatus.textContent = 'กำลังค้นหาข้อมูลในฐาน RAG...';
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20000);
       try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 20000);
         const res = await fetch(cfg.api.chatEndpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ message: question, source: 'landing-demo' }),
           signal: controller.signal
         });
-        clearTimeout(timeout);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (data?.ok !== true || typeof data.reply !== 'string' || typeof data.fallback !== 'boolean') {
@@ -403,6 +588,10 @@
       } catch (err) {
         appendMessage('ai', getFallbackDemoReply());
         demoStatus.textContent = 'Backend ยังไม่พร้อมให้บริการ';
+      } finally {
+        clearTimeout(timeout);
+        void refreshMetrics();
+        setTimeout(() => void refreshMetrics(), 500);
       }
     }
 
