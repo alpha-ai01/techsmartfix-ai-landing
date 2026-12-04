@@ -26,7 +26,7 @@ const geminiRateLimit = rateLimit({
   limit: 20,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { ok: false, reply: NO_RAG_ANSWER, fallback: true },
+  message: { ok: false, reply: NO_RAG_ANSWER, fallback: true, source: "none" },
 });
 
 app.use((req, res, next) => {
@@ -126,7 +126,12 @@ app.post("/api/knowledge/update", async (req, res) => {
 app.post("/api/demo-chat", geminiRateLimit, async (req, res) => {
   const message = req.body?.message;
   if (typeof message !== "string" || !message.trim() || message.length > 2_000) {
-    return res.status(400).json({ ok: false, reply: NO_RAG_ANSWER, error: "Invalid message" });
+    return res.status(400).json({
+      ok: false,
+      reply: NO_RAG_ANSWER,
+      error: "Invalid message",
+      source: "none",
+    });
   }
 
   try {
@@ -134,14 +139,25 @@ app.post("/api/demo-chat", geminiRateLimit, async (req, res) => {
     return res.status(200).json({ ok: true, ...result });
   } catch (err) {
     if (err.code === "QUOTA_EXHAUSTED" || err.status === 429) {
-      return res.status(200).json({ ok: true, reply: quotaFallback, sources: [], fallback: true });
+      return res.status(200).json({
+        ok: true,
+        reply: quotaFallback,
+        sources: [],
+        fallback: true,
+        source: "none",
+      });
     }
     console.error("POST /api/demo-chat failed:", {
       message: err.message,
       status: err.status,
       stack: err.stack,
     });
-    return res.status(503).json({ ok: false, reply: NO_RAG_ANSWER, fallback: true });
+    return res.status(503).json({
+      ok: false,
+      reply: NO_RAG_ANSWER,
+      fallback: true,
+      source: "none",
+    });
   }
 });
 

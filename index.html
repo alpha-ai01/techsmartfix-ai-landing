@@ -395,11 +395,16 @@
         clearTimeout(timeout);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        if (data?.ok !== true || typeof data.reply !== 'string' || typeof data.fallback !== 'boolean') {
+        if (data?.ok !== true || typeof data.reply !== 'string' || typeof data.fallback !== 'boolean' ||
+            !['rag', 'google_search', 'none'].includes(data.source)) {
           throw new Error('Invalid chat response');
         }
         appendMessage('ai', data.reply || getFallbackDemoReply());
-        demoStatus.textContent = data.fallback ? 'ยังยืนยันคำตอบจากฐาน RAG ไม่ได้' : 'ค้นหาข้อมูลจากฐาน RAG แล้ว';
+        demoStatus.textContent = data.source === 'rag'
+          ? 'ค้นหาข้อมูลจากฐาน RAG แล้ว'
+          : data.source === 'google_search'
+            ? 'อ้างอิงข้อมูลจาก Google Search (ราคาโดยประมาณ)'
+            : 'ยังไม่พบข้อมูลที่ยืนยันคำตอบได้';
       } catch (err) {
         appendMessage('ai', getFallbackDemoReply());
         demoStatus.textContent = 'Backend ยังไม่พร้อมให้บริการ';
