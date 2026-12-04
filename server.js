@@ -157,14 +157,14 @@ app.post("/api/demo-chat", geminiRateLimit, async (req, res) => {
   try {
     const result = await generateGroundedAnswer(message.trim());
     void recordChatMetric({
-      grounded: result.fallback !== true,
+      source: result.source,
       latencyMs: Date.now() - startedAt,
       firestore: app.locals.metricsFirestore,
     });
     return res.status(200).json({ ok: true, ...result });
   } catch (err) {
     void recordChatMetric({
-      grounded: false,
+      source: "none",
       latencyMs: Date.now() - startedAt,
       firestore: app.locals.metricsFirestore,
     });

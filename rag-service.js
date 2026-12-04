@@ -70,6 +70,8 @@ const memoryMetrics = {
   totalChatRequests: 0,
   groundedHits: 0,
   fallbackCount: 0,
+  googleSearchCount: 0,
+  noEvidenceCount: 0,
   totalResponseLatencyMs: 0,
   knowledgeUpdates: 0,
   knowledgeChunks: 0,
@@ -80,6 +82,8 @@ const unpersistedMetrics = {
   totalChatRequests: 0,
   groundedHits: 0,
   fallbackCount: 0,
+  googleSearchCount: 0,
+  noEvidenceCount: 0,
   totalResponseLatencyMs: 0,
   knowledgeUpdates: 0,
   buckets: new Map(),
@@ -102,7 +106,14 @@ function getHourBucket(date) {
 function getMemoryBucket(key, hour) {
   let bucket = memoryMetrics.buckets.get(key);
   if (!bucket) {
-    bucket = { hour, requests: 0, groundedHits: 0, fallbackCount: 0 };
+    bucket = {
+      hour,
+      requests: 0,
+      groundedHits: 0,
+      fallbackCount: 0,
+      googleSearchCount: 0,
+      noEvidenceCount: 0,
+    };
     memoryMetrics.buckets.set(key, bucket);
   }
   return bucket;
@@ -120,29 +131,49 @@ async function persistMetricsBatch(firestore, configureBatch, onSuccess) {
   }
 }
 
-function addUnpersistedChatMetric(bucketInfo, grounded, latency) {
+function addUnpersistedChatMetric(bucketInfo, source, latency) {
   unpersistedMetrics.totalChatRequests += 1;
   unpersistedMetrics.totalResponseLatencyMs += latency;
-  const field = grounded ? "groundedHits" : "fallbackCount";
-  unpersistedMetrics[field] += 1;
+  const fields = source === "rag"
+    ? ["groundedHits"]
+    : source === "google_search"
+      ? ["fallbackCount", "googleSearchCount"]
+      : ["fallbackCount", "noEvidenceCount"];
+  for (const field of fields) unpersistedMetrics[field] += 1;
   let pendingBucket = unpersistedMetrics.buckets.get(bucketInfo.key);
   if (!pendingBucket) {
-    pendingBucket = { hour: bucketInfo.hour, requests: 0, groundedHits: 0, fallbackCount: 0 };
+    pendingBucket = {
+      hour: bucketInfo.hour,
+      requests: 0,
+      groundedHits: 0,
+      fallbackCount: 0,
+      googleSearchCount: 0,
+      noEvidenceCount: 0,
+    };
     unpersistedMetrics.buckets.set(bucketInfo.key, pendingBucket);
   }
   pendingBucket.requests += 1;
-  pendingBucket[field] += 1;
+  for (const field of fields) pendingBucket[field] += 1;
   return () => {
     unpersistedMetrics.totalChatRequests -= 1;
     unpersistedMetrics.totalResponseLatencyMs -= latency;
-    unpersistedMetrics[field] -= 1;
+    for (const field of fields) unpersistedMetrics[field] -= 1;
     pendingBucket.requests -= 1;
-    pendingBucket[field] -= 1;
+    for (const field of fields) pendingBucket[field] -= 1;
     if (!pendingBucket.requests) unpersistedMetrics.buckets.delete(bucketInfo.key);
   };
 }
 
-export function recordChatMetric({ grounded, latencyMs, now = new Date(), firestore } = {}) {
+export function recordChatMetric({ source, grounded, latencyMs, now = new Date(), firestore } = {}) {
+  const answerSource =
+    source === "rag" || source === "google_search" || source === "none"
+      ? source
+      : grounded
+        ? "rag"
+        : "none";
+  const isGrounded = answerSource === "rag";
+  const isGoogleSearch = answerSource === "google_search";
+  const hasNoEvidence = answerSource === "none";
   const date = now instanceof Date ? now : new Date(now);
   const latency = Number.isFinite(latencyMs) ? Math.max(0, Math.round(latencyMs)) : 0;
   const bucketInfo = getHourBucket(date);
@@ -151,15 +182,23 @@ export function recordChatMetric({ grounded, latencyMs, now = new Date(), firest
   memoryMetrics.totalChatRequests += 1;
   memoryMetrics.totalResponseLatencyMs += latency;
   bucket.requests += 1;
-  if (grounded) {
+  if (isGrounded) {
     memoryMetrics.groundedHits += 1;
     bucket.groundedHits += 1;
   } else {
     memoryMetrics.fallbackCount += 1;
     bucket.fallbackCount += 1;
   }
+  if (isGoogleSearch) {
+    memoryMetrics.googleSearchCount += 1;
+    bucket.googleSearchCount += 1;
+  }
+  if (hasNoEvidence) {
+    memoryMetrics.noEvidenceCount += 1;
+    bucket.noEvidenceCount += 1;
+  }
 
-  const clearPending = addUnpersistedChatMetric(bucketInfo, Boolean(grounded), latency);
+  const clearPending = addUnpersistedChatMetric(bucketInfo, answerSource, latency);
   return persistMetricsBatch(firestore, (batch, collection) => {
     const summary = collection.doc("summary");
     const hourly = collection.doc("hourly").collection("buckets").doc(bucketInfo.key);
@@ -167,8 +206,10 @@ export function recordChatMetric({ grounded, latencyMs, now = new Date(), firest
       summary,
       {
         totalChatRequests: FieldValue.increment(1),
-        groundedHits: FieldValue.increment(grounded ? 1 : 0),
-        fallbackCount: FieldValue.increment(grounded ? 0 : 1),
+        groundedHits: FieldValue.increment(isGrounded ? 1 : 0),
+        fallbackCount: FieldValue.increment(isGrounded ? 0 : 1),
+        googleSearchCount: FieldValue.increment(isGoogleSearch ? 1 : 0),
+        noEvidenceCount: FieldValue.increment(hasNoEvidence ? 1 : 0),
         totalResponseLatencyMs: FieldValue.increment(latency),
       },
       { merge: true }
@@ -178,8 +219,10 @@ export function recordChatMetric({ grounded, latencyMs, now = new Date(), firest
       {
         hour: bucketInfo.hour,
         requests: FieldValue.increment(1),
-        groundedHits: FieldValue.increment(grounded ? 1 : 0),
-        fallbackCount: FieldValue.increment(grounded ? 0 : 1),
+        groundedHits: FieldValue.increment(isGrounded ? 1 : 0),
+        fallbackCount: FieldValue.increment(isGrounded ? 0 : 1),
+        googleSearchCount: FieldValue.increment(isGoogleSearch ? 1 : 0),
+        noEvidenceCount: FieldValue.increment(hasNoEvidence ? 1 : 0),
       },
       { merge: true }
     );
@@ -236,7 +279,17 @@ export async function getUsageMetrics({ firestore, now = new Date() } = {}) {
   let summaryData = null;
   let knowledgeChunks = memoryMetrics.knowledgeChunks;
   const buckets = new Map(
-    hours.map(({ key, hour }) => [key, { hour, requests: 0, groundedHits: 0, fallbackCount: 0 }])
+    hours.map(({ key, hour }) => [
+      key,
+      {
+        hour,
+        requests: 0,
+        groundedHits: 0,
+        fallbackCount: 0,
+        googleSearchCount: 0,
+        noEvidenceCount: 0,
+      },
+    ])
   );
   let hourlyBucketsFromFirestore = false;
 
@@ -279,6 +332,8 @@ export async function getUsageMetrics({ firestore, now = new Date() } = {}) {
           requests: metricNumber(data.requests),
           groundedHits: metricNumber(data.groundedHits),
           fallbackCount: metricNumber(data.fallbackCount),
+          googleSearchCount: metricNumber(data.googleSearchCount),
+          noEvidenceCount: metricNumber(data.noEvidenceCount),
         });
       });
       for (const [key, pendingBucket] of unpersistedMetrics.buckets) {
@@ -287,6 +342,8 @@ export async function getUsageMetrics({ firestore, now = new Date() } = {}) {
         bucket.requests += pendingBucket.requests;
         bucket.groundedHits += pendingBucket.groundedHits;
         bucket.fallbackCount += pendingBucket.fallbackCount;
+        bucket.googleSearchCount += pendingBucket.googleSearchCount;
+        bucket.noEvidenceCount += pendingBucket.noEvidenceCount;
       }
     } else {
       warnMetricsPersistenceFailure();
@@ -311,6 +368,12 @@ export async function getUsageMetrics({ firestore, now = new Date() } = {}) {
   const fallbackCount = hasPersistedSummary
     ? metricNumber(summaryData.fallbackCount) + unpersistedMetrics.fallbackCount
     : memoryMetrics.fallbackCount;
+  const googleSearchCount = hasPersistedSummary
+    ? metricNumber(summaryData.googleSearchCount) + unpersistedMetrics.googleSearchCount
+    : memoryMetrics.googleSearchCount;
+  const noEvidenceCount = hasPersistedSummary
+    ? metricNumber(summaryData.noEvidenceCount) + unpersistedMetrics.noEvidenceCount
+    : memoryMetrics.noEvidenceCount;
   const totalResponseLatencyMs = hasPersistedSummary
     ? metricNumber(summaryData.totalResponseLatencyMs) + unpersistedMetrics.totalResponseLatencyMs
     : memoryMetrics.totalResponseLatencyMs;
@@ -322,6 +385,8 @@ export async function getUsageMetrics({ firestore, now = new Date() } = {}) {
     totalChatRequests,
     groundedHits,
     fallbackCount,
+    googleSearchCount,
+    noEvidenceCount,
     averageResponseLatencyMs,
     groundedHitRate: totalChatRequests
       ? Math.round((groundedHits / totalChatRequests) * 1000) / 10
@@ -338,7 +403,14 @@ export async function getUsageMetrics({ firestore, now = new Date() } = {}) {
       .sort()
       .at(-1) || null,
     buckets: hours.map(({ key, hour }) => ({
-      ...(buckets.get(key) || { hour, requests: 0, groundedHits: 0, fallbackCount: 0 }),
+      ...(buckets.get(key) || {
+        hour,
+        requests: 0,
+        groundedHits: 0,
+        fallbackCount: 0,
+        googleSearchCount: 0,
+        noEvidenceCount: 0,
+      }),
     })),
   };
 }

@@ -144,6 +144,7 @@ test("demo chat stops after one quota response and returns a safe fallback", asy
     assert.equal(response.status, 200);
     assert.equal(calls, 1);
     assert.equal(data.fallback, true);
+    assert.equal(data.source, "none");
     assert.match(data.reply, /โควตา/);
   } finally {
     globalThis.fetch = originalFetch;

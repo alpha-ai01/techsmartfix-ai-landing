@@ -41,7 +41,13 @@ function metricsFirestore() {
         callback({
           id: key,
           exists: true,
-          data: () => ({ requests: 4, groundedHits: 3, fallbackCount: 1 }),
+          data: () => ({
+            requests: 4,
+            groundedHits: 3,
+            fallbackCount: 1,
+            googleSearchCount: 1,
+            noEvidenceCount: 0,
+          }),
         });
       },
     }),
@@ -61,6 +67,8 @@ function metricsFirestore() {
                   totalChatRequests: 12,
                   groundedHits: 9,
                   fallbackCount: 3,
+                  googleSearchCount: 2,
+                  noEvidenceCount: 1,
                   totalResponseLatencyMs: 6_000,
                   knowledgeUpdates: 2,
                   lastKnowledgeUpdateAt,
@@ -94,6 +102,8 @@ test("GET /api/metrics returns sanitized aggregate usage with CORS headers", asy
     assert.equal(body.metrics.totalChatRequests, 12);
     assert.equal(body.metrics.groundedHits, 9);
     assert.equal(body.metrics.fallbackCount, 3);
+    assert.equal(body.metrics.googleSearchCount, 2);
+    assert.equal(body.metrics.noEvidenceCount, 1);
     assert.equal(body.metrics.averageResponseLatencyMs, 500);
     assert.equal(body.metrics.groundedHitRate, 75);
     assert.equal(body.metrics.knowledgeChunks, 42);
@@ -105,6 +115,8 @@ test("GET /api/metrics returns sanitized aggregate usage with CORS headers", asy
       requests: 4,
       groundedHits: 3,
       fallbackCount: 1,
+      googleSearchCount: 1,
+      noEvidenceCount: 0,
     });
     assert.doesNotMatch(JSON.stringify(body), /private message|private@example\.com/);
   } finally {
@@ -131,10 +143,11 @@ test("metric recording persists aggregates and serves in-memory fallback on read
   const now = new Date("2026-12-04T12:34:00.000Z");
 
   await recordChatMetric({ grounded: true, latencyMs: 120, now, firestore });
-  await recordChatMetric({ grounded: false, latencyMs: 280, now, firestore });
+  await recordChatMetric({ source: "google_search", latencyMs: 280, now, firestore });
+  await recordChatMetric({ source: "none", latencyMs: 100, now, firestore });
   await recordKnowledgeUpdateMetric(5, { now, firestore });
 
-  assert.equal(writes.length, 5);
+  assert.equal(writes.length, 7);
   assert.ok(writes.some(({ path }) => path === "rag_metrics/summary"));
   assert.ok(writes.some(({ path }) => path.startsWith("rag_metrics/hourly/buckets/")));
   assert.ok(writes.some(({ data }) => data.knowledgeUpdates));
@@ -143,14 +156,18 @@ test("metric recording persists aggregates and serves in-memory fallback on read
     now,
     firestore: { collection: () => { throw new Error("unavailable"); } },
   });
-  assert.equal(fallbackMetrics.totalChatRequests, 2);
+  assert.equal(fallbackMetrics.totalChatRequests, 3);
   assert.equal(fallbackMetrics.groundedHits, 1);
-  assert.equal(fallbackMetrics.fallbackCount, 1);
-  assert.equal(fallbackMetrics.averageResponseLatencyMs, 200);
+  assert.equal(fallbackMetrics.fallbackCount, 2);
+  assert.equal(fallbackMetrics.googleSearchCount, 1);
+  assert.equal(fallbackMetrics.noEvidenceCount, 1);
+  assert.equal(fallbackMetrics.averageResponseLatencyMs, 167);
   assert.equal(fallbackMetrics.knowledgeUpdates, 1);
   assert.equal(fallbackMetrics.knowledgeChunks, 5);
   assert.equal(fallbackMetrics.lastKnowledgeUpdateAt, now.toISOString());
-  assert.equal(fallbackMetrics.buckets.at(-1).requests, 2);
+  assert.equal(fallbackMetrics.buckets.at(-1).requests, 3);
+  assert.equal(fallbackMetrics.buckets.at(-1).googleSearchCount, 1);
+  assert.equal(fallbackMetrics.buckets.at(-1).noEvidenceCount, 1);
 });
 
 test("failed metric writes are included alongside persisted aggregates", async () => {
@@ -170,6 +187,8 @@ test("failed metric writes are included alongside persisted aggregates", async (
   assert.equal(metrics.totalChatRequests, 13);
   assert.equal(metrics.groundedHits, 10);
   assert.equal(metrics.fallbackCount, 3);
+  assert.equal(metrics.googleSearchCount, 2);
+  assert.equal(metrics.noEvidenceCount, 1);
   assert.equal(metrics.averageResponseLatencyMs, 465);
   assert.equal(metrics.buckets.at(-1).requests, 5);
 });
