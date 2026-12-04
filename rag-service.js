@@ -65,6 +65,283 @@ const CHAT_FALLBACK_MODEL =
   process.env.GEMINI_CHAT_FALLBACK_MODEL || "gemini-3.1-flash-lite";
 export const NO_RAG_ANSWER =
   "ขออภัยครับ ยังไม่พบข้อมูลที่ยืนยันคำตอบนี้ได้จากฐานความรู้ กรุณาติดต่อทีมงานเพื่อสอบถามเพิ่มเติม";
+const METRICS_COLLECTION = "rag_metrics";
+const memoryMetrics = {
+  totalChatRequests: 0,
+  groundedHits: 0,
+  fallbackCount: 0,
+  totalResponseLatencyMs: 0,
+  knowledgeUpdates: 0,
+  knowledgeChunks: 0,
+  lastKnowledgeUpdateAt: null,
+  buckets: new Map(),
+};
+const unpersistedMetrics = {
+  totalChatRequests: 0,
+  groundedHits: 0,
+  fallbackCount: 0,
+  totalResponseLatencyMs: 0,
+  knowledgeUpdates: 0,
+  buckets: new Map(),
+};
+let metricsPersistenceWarningLogged = false;
+
+function warnMetricsPersistenceFailure() {
+  if (metricsPersistenceWarningLogged) return;
+  metricsPersistenceWarningLogged = true;
+  console.warn("Metrics persistence unavailable; using in-memory metrics");
+}
+
+function getHourBucket(date) {
+  const hourStart = new Date(date);
+  hourStart.setUTCMinutes(0, 0, 0);
+  const key = hourStart.toISOString().slice(0, 13).replace(/[-T]/g, "");
+  return { key, hour: hourStart.toISOString() };
+}
+
+function getMemoryBucket(key, hour) {
+  let bucket = memoryMetrics.buckets.get(key);
+  if (!bucket) {
+    bucket = { hour, requests: 0, groundedHits: 0, fallbackCount: 0 };
+    memoryMetrics.buckets.set(key, bucket);
+  }
+  return bucket;
+}
+
+async function persistMetricsBatch(firestore, configureBatch, onSuccess) {
+  try {
+    const database = firestore || getDb();
+    const batch = database.batch();
+    configureBatch(batch, database.collection(METRICS_COLLECTION));
+    await batch.commit();
+    onSuccess?.();
+  } catch {
+    warnMetricsPersistenceFailure();
+  }
+}
+
+function addUnpersistedChatMetric(bucketInfo, grounded, latency) {
+  unpersistedMetrics.totalChatRequests += 1;
+  unpersistedMetrics.totalResponseLatencyMs += latency;
+  const field = grounded ? "groundedHits" : "fallbackCount";
+  unpersistedMetrics[field] += 1;
+  let pendingBucket = unpersistedMetrics.buckets.get(bucketInfo.key);
+  if (!pendingBucket) {
+    pendingBucket = { hour: bucketInfo.hour, requests: 0, groundedHits: 0, fallbackCount: 0 };
+    unpersistedMetrics.buckets.set(bucketInfo.key, pendingBucket);
+  }
+  pendingBucket.requests += 1;
+  pendingBucket[field] += 1;
+  return () => {
+    unpersistedMetrics.totalChatRequests -= 1;
+    unpersistedMetrics.totalResponseLatencyMs -= latency;
+    unpersistedMetrics[field] -= 1;
+    pendingBucket.requests -= 1;
+    pendingBucket[field] -= 1;
+    if (!pendingBucket.requests) unpersistedMetrics.buckets.delete(bucketInfo.key);
+  };
+}
+
+export function recordChatMetric({ grounded, latencyMs, now = new Date(), firestore } = {}) {
+  const date = now instanceof Date ? now : new Date(now);
+  const latency = Number.isFinite(latencyMs) ? Math.max(0, Math.round(latencyMs)) : 0;
+  const bucketInfo = getHourBucket(date);
+  const bucket = getMemoryBucket(bucketInfo.key, bucketInfo.hour);
+
+  memoryMetrics.totalChatRequests += 1;
+  memoryMetrics.totalResponseLatencyMs += latency;
+  bucket.requests += 1;
+  if (grounded) {
+    memoryMetrics.groundedHits += 1;
+    bucket.groundedHits += 1;
+  } else {
+    memoryMetrics.fallbackCount += 1;
+    bucket.fallbackCount += 1;
+  }
+
+  const clearPending = addUnpersistedChatMetric(bucketInfo, Boolean(grounded), latency);
+  return persistMetricsBatch(firestore, (batch, collection) => {
+    const summary = collection.doc("summary");
+    const hourly = collection.doc("hourly").collection("buckets").doc(bucketInfo.key);
+    batch.set(
+      summary,
+      {
+        totalChatRequests: FieldValue.increment(1),
+        groundedHits: FieldValue.increment(grounded ? 1 : 0),
+        fallbackCount: FieldValue.increment(grounded ? 0 : 1),
+        totalResponseLatencyMs: FieldValue.increment(latency),
+      },
+      { merge: true }
+    );
+    batch.set(
+      hourly,
+      {
+        hour: bucketInfo.hour,
+        requests: FieldValue.increment(1),
+        groundedHits: FieldValue.increment(grounded ? 1 : 0),
+        fallbackCount: FieldValue.increment(grounded ? 0 : 1),
+      },
+      { merge: true }
+    );
+  }, clearPending);
+}
+
+export function recordKnowledgeUpdateMetric(chunksSaved, { now = new Date(), firestore } = {}) {
+  const date = now instanceof Date ? now : new Date(now);
+  const chunks = Number.isFinite(chunksSaved) ? Math.max(0, Math.floor(chunksSaved)) : 0;
+  memoryMetrics.knowledgeUpdates += 1;
+  memoryMetrics.knowledgeChunks += chunks;
+  memoryMetrics.lastKnowledgeUpdateAt = date.toISOString();
+  unpersistedMetrics.knowledgeUpdates += 1;
+
+  return persistMetricsBatch(firestore, (batch, collection) => {
+    batch.set(
+      collection.doc("summary"),
+      {
+        knowledgeUpdates: FieldValue.increment(1),
+        lastKnowledgeUpdateAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+  }, () => {
+    unpersistedMetrics.knowledgeUpdates -= 1;
+  });
+}
+
+function metricNumber(value, fallback = 0) {
+  return Number.isFinite(value) && value >= 0 ? Math.floor(value) : fallback;
+}
+
+function timestampToIso(value) {
+  if (typeof value === "string") {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  }
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value?.toDate === "function") {
+    const date = value.toDate();
+    return date instanceof Date && !Number.isNaN(date.getTime()) ? date.toISOString() : null;
+  }
+  return null;
+}
+
+export async function getUsageMetrics({ firestore, now = new Date() } = {}) {
+  const date = now instanceof Date ? now : new Date(now);
+  const currentHour = new Date(date);
+  currentHour.setUTCMinutes(0, 0, 0);
+  const hours = Array.from({ length: 24 }, (_, index) => {
+    const hourDate = new Date(currentHour.getTime() - (23 - index) * 60 * 60 * 1000);
+    return getHourBucket(hourDate);
+  });
+  let summaryData = null;
+  let knowledgeChunks = memoryMetrics.knowledgeChunks;
+  const buckets = new Map(
+    hours.map(({ key, hour }) => [key, { hour, requests: 0, groundedHits: 0, fallbackCount: 0 }])
+  );
+  let hourlyBucketsFromFirestore = false;
+
+  try {
+    const database = firestore || getDb();
+    const summaryRef = database.collection(METRICS_COLLECTION).doc("summary");
+    const hourlyCollection = database.collection(METRICS_COLLECTION).doc("hourly").collection("buckets");
+    const hourlyQuery = hourlyCollection
+      .where("hour", ">=", hours[0].hour)
+      .where("hour", "<=", hours.at(-1).hour)
+      .orderBy("hour", "asc");
+    const reads = await Promise.allSettled([
+      summaryRef.get(),
+      database.collection(COLLECTION_NAME).count().get(),
+      hourlyQuery.get(),
+    ]);
+
+    if (reads[0].status === "fulfilled" && reads[0].value.exists) {
+      summaryData = reads[0].value.data();
+    } else if (reads[0].status === "rejected") {
+      warnMetricsPersistenceFailure();
+    }
+
+    if (reads[1].status === "fulfilled") {
+      const count = reads[1].value.data()?.count;
+      if (Number.isFinite(count) && count >= 0) knowledgeChunks = Math.floor(count);
+    } else {
+      warnMetricsPersistenceFailure();
+    }
+
+    if (reads[2].status === "fulfilled") {
+      hourlyBucketsFromFirestore = true;
+      reads[2].value.forEach((snapshot) => {
+        const key = snapshot.id;
+        const bucket = buckets.get(key);
+        if (!bucket || !snapshot.exists) return;
+        const data = snapshot.data();
+        buckets.set(key, {
+          hour: bucket.hour,
+          requests: metricNumber(data.requests),
+          groundedHits: metricNumber(data.groundedHits),
+          fallbackCount: metricNumber(data.fallbackCount),
+        });
+      });
+      for (const [key, pendingBucket] of unpersistedMetrics.buckets) {
+        const bucket = buckets.get(key);
+        if (!bucket) continue;
+        bucket.requests += pendingBucket.requests;
+        bucket.groundedHits += pendingBucket.groundedHits;
+        bucket.fallbackCount += pendingBucket.fallbackCount;
+      }
+    } else {
+      warnMetricsPersistenceFailure();
+    }
+  } catch {
+    warnMetricsPersistenceFailure();
+  }
+
+  if (!hourlyBucketsFromFirestore) {
+    for (const [key, bucket] of memoryMetrics.buckets) {
+      if (buckets.has(key)) buckets.set(key, { ...bucket });
+    }
+  }
+
+  const hasPersistedSummary = Boolean(summaryData);
+  const totalChatRequests = hasPersistedSummary
+    ? metricNumber(summaryData.totalChatRequests) + unpersistedMetrics.totalChatRequests
+    : memoryMetrics.totalChatRequests;
+  const groundedHits = hasPersistedSummary
+    ? metricNumber(summaryData.groundedHits) + unpersistedMetrics.groundedHits
+    : memoryMetrics.groundedHits;
+  const fallbackCount = hasPersistedSummary
+    ? metricNumber(summaryData.fallbackCount) + unpersistedMetrics.fallbackCount
+    : memoryMetrics.fallbackCount;
+  const totalResponseLatencyMs = hasPersistedSummary
+    ? metricNumber(summaryData.totalResponseLatencyMs) + unpersistedMetrics.totalResponseLatencyMs
+    : memoryMetrics.totalResponseLatencyMs;
+  const averageResponseLatencyMs = totalChatRequests
+    ? Math.round(totalResponseLatencyMs / totalChatRequests)
+    : 0;
+
+  return {
+    totalChatRequests,
+    groundedHits,
+    fallbackCount,
+    averageResponseLatencyMs,
+    groundedHitRate: totalChatRequests
+      ? Math.round((groundedHits / totalChatRequests) * 1000) / 10
+      : 0,
+    knowledgeChunks,
+    knowledgeUpdates: hasPersistedSummary
+      ? metricNumber(summaryData.knowledgeUpdates) + unpersistedMetrics.knowledgeUpdates
+      : memoryMetrics.knowledgeUpdates,
+    lastKnowledgeUpdateAt: [
+      timestampToIso(summaryData?.lastKnowledgeUpdateAt),
+      memoryMetrics.lastKnowledgeUpdateAt,
+    ]
+      .filter(Boolean)
+      .sort()
+      .at(-1) || null,
+    buckets: hours.map(({ key, hour }) => ({
+      ...(buckets.get(key) || { hour, requests: 0, groundedHits: 0, fallbackCount: 0 }),
+    })),
+  };
+}
 
 // ตัดลายเซ็นอีเมลและบรรทัดคั่นทั่วไปก่อนทำ Chunk
 export function cleanEmailContent(rawText = "") {

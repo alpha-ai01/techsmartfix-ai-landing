@@ -18,7 +18,7 @@ git diff --check
 
 ## Existing results
 
-The repaired tree passed 17 Node tests. They cover:
+The repaired tree passed 21 Node tests. They cover:
 
 - Express liveness/readiness
 - CORS allow/deny
@@ -27,6 +27,8 @@ The repaired tree passed 17 Node tests. They cover:
 - Firebase credential JSON/file/ADC behavior
 - keyword matching and Gemini fallback
 - Email Worker sender and parsing behavior
+
+The production dependency audit (`npm audit --omit=dev`) reported 0 vulnerabilities. The full audit still reports issues in development tooling; available force fixes would downgrade Firebase CLI or Wrangler across major versions and were not applied.
 
 ## External smoke tests
 

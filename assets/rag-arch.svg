@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" role="img" aria-labelledby="title description">
+  <title id="title">TechSmartFix AI RAG Architecture / สถาปัตยกรรม RAG</title>
+  <desc id="description">Customer channels send questions through Cloudflare and the Render API to a Firestore vector knowledge base. Gemini uses retrieved knowledge to provide grounded responses. Knowledge is updated by email.</desc>
+  <defs>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111C31"/>
+      <stop offset="1" stop-color="#0D1729"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#34D399"/>
+      <stop offset="1" stop-color="#10B981"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto">
+      <path d="M1 1 7 4 1 7" fill="none" stroke="#10B981" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/>
+    </marker>
+    <marker id="arrow-up" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto">
+      <path d="M1 1 7 4 1 7" fill="none" stroke="#34D399" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"/>
+    </marker>
+    <style>
+      text { font-family: "IBM Plex Sans Thai", "Noto Sans Thai", "Segoe UI", sans-serif; }
+      .muted { fill: #94A3B8; }
+      .white { fill: #F1F5F9; }
+      .green { fill: #34D399; }
+      .small { font-size: 12px; }
+    </style>
+  </defs>
+  <rect width="800" height="600" rx="24" fill="#0B1120"/>
+  <circle cx="744" cy="50" r="118" fill="#10B981" opacity=".045"/>
+  <circle cx="64" cy="548" r="108" fill="#10B981" opacity=".035"/>
+
+  <text x="40" y="46" class="white" font-size="23" font-weight="700">TechSmartFix AI <tspan fill="#10B981">RAG Architecture</tspan></text>
+  <text x="40" y="73" class="muted" font-size="13">สถาปัตยกรรมระบบตอบคำถามด้วย AI ที่อ้างอิงข้อมูลจริง</text>
+  <rect x="40" y="91" width="720" height="1" fill="#263449"/>
+
+  <g>
+    <rect x="27" y="126" width="170" height="324" rx="16" fill="url(#card)" stroke="#2B3A50"/>
+    <rect x="27" y="126" width="170" height="4" rx="2" fill="url(#accent)"/>
+    <circle cx="51" cy="154" r="13" fill="#10B981" opacity=".16"/>
+    <text x="51" y="158" text-anchor="middle" class="green" font-size="11" font-weight="700">01</text>
+    <text x="72" y="153" class="white" font-size="14" font-weight="700">Customer</text>
+    <text x="72" y="171" class="white" font-size="14" font-weight="700">Channels</text>
+    <text x="43" y="195" class="muted small">ช่องทางลูกค้า</text>
+
+    <rect x="42" y="211" width="140" height="42" rx="9" fill="#172337"/>
+    <circle cx="60" cy="232" r="10" fill="#10B981" opacity=".16"/>
+    <path d="M55 229h10v7H60l-3 2v-2h-2z" fill="none" stroke="#34D399" stroke-linejoin="round" stroke-width="1.3"/>
+    <text x="77" y="236" class="white" font-size="12">Web Chat</text>
+
+    <rect x="42" y="261" width="140" height="42" rx="9" fill="#172337"/>
+    <circle cx="60" cy="282" r="10" fill="#10B981" opacity=".16"/>
+    <text x="60" y="286" text-anchor="middle" class="green" font-size="10" font-weight="700">L</text>
+    <text x="77" y="286" class="white" font-size="12">LINE OA</text>
+
+    <rect x="42" y="311" width="140" height="42" rx="9" fill="#172337"/>
+    <circle cx="60" cy="332" r="10" fill="#10B981" opacity=".16"/>
+    <text x="60" y="336" text-anchor="middle" class="green" font-size="11" font-weight="700">f</text>
+    <text x="77" y="336" class="white" font-size="12">Facebook</text>
+
+    <rect x="42" y="361" width="140" height="42" rx="9" fill="#172337"/>
+    <circle cx="60" cy="382" r="10" fill="#10B981" opacity=".16"/>
+    <path d="M55 378h10v7H55zM57 376h6M58 385v2m4-2v2" fill="none" stroke="#34D399" stroke-linecap="round" stroke-width="1.2"/>
+    <text x="77" y="386" class="white" font-size="12">Telegram</text>
+  </g>
+
+  <g>
+    <rect x="222" y="126" width="170" height="324" rx="16" fill="url(#card)" stroke="#2B3A50"/>
+    <rect x="222" y="126" width="170" height="4" rx="2" fill="url(#accent)"/>
+    <circle cx="246" cy="154" r="13" fill="#10B981" opacity=".16"/>
+    <text x="246" y="158" text-anchor="middle" class="green" font-size="11" font-weight="700">02</text>
+    <text x="267" y="153" class="white" font-size="14" font-weight="700">Cloudflare</text>
+    <text x="238" y="181" class="muted small">ปกป้องและจัดเส้นทาง</text>
+
+    <rect x="241" y="207" width="132" height="73" rx="12" fill="#14243A" stroke="#29425A"/>
+    <circle cx="263" cy="231" r="10" fill="#F6821F" opacity=".2"/>
+    <path d="M256 232c2-4 5-6 9-5 2-4 9-4 11 1 4 0 6 3 6 6h-25c-2 0-3-1-3-2z" fill="none" stroke="#F6A45E" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4"/>
+    <text x="283" y="235" class="white" font-size="12" font-weight="600">Cloudflare</text>
+    <text x="307" y="261" text-anchor="middle" class="muted" font-size="10">Security · Routing</text>
+
+    <path d="M307 283v26" fill="none" stroke="#10B981" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+    <rect x="241" y="315" width="132" height="91" rx="12" fill="#14243A" stroke="#29425A"/>
+    <circle cx="263" cy="340" r="10" fill="#10B981" opacity=".18"/>
+    <path d="M259 340h8m-4-4v8m-5 5h10" stroke="#34D399" stroke-linecap="round" stroke-width="1.4"/>
+    <text x="283" y="344" class="white" font-size="12" font-weight="600">Render API</text>
+    <text x="307" y="371" text-anchor="middle" class="muted" font-size="10">Backend · REST API</text>
+    <text x="307" y="389" text-anchor="middle" class="green" font-size="10">รับคำถามและค้นข้อมูล</text>
+  </g>
+
+  <g>
+    <rect x="417" y="126" width="170" height="324" rx="16" fill="url(#card)" stroke="#2B3A50"/>
+    <rect x="417" y="126" width="170" height="4" rx="2" fill="url(#accent)"/>
+    <circle cx="441" cy="154" r="13" fill="#10B981" opacity=".16"/>
+    <text x="441" y="158" text-anchor="middle" class="green" font-size="11" font-weight="700">03</text>
+    <text x="462" y="153" class="white" font-size="14" font-weight="700">Firestore</text>
+    <text x="433" y="181" class="muted small">ฐานความรู้เวกเตอร์</text>
+
+    <ellipse cx="502" cy="225" rx="42" ry="14" fill="#103C35" stroke="#10B981" stroke-width="1.4"/>
+    <path d="M460 225v38c0 8 19 14 42 14s42-6 42-14v-38" fill="#10352F" stroke="#10B981" stroke-width="1.4"/>
+    <path d="M460 244c0 8 19 14 42 14s42-6 42-14" fill="none" stroke="#10B981" stroke-width="1.2"/>
+    <ellipse cx="502" cy="225" rx="17" ry="5" fill="#10B981" opacity=".25"/>
+    <text x="502" y="302" text-anchor="middle" class="white" font-size="12" font-weight="600">Vector RAG</text>
+    <text x="502" y="322" text-anchor="middle" class="muted" font-size="10">ค้นคืนข้อมูลที่เกี่ยวข้อง</text>
+    <rect x="439" y="344" width="126" height="1" fill="#263449"/>
+    <circle cx="450" cy="367" r="3" fill="#34D399"/>
+    <text x="460" y="371" class="muted" font-size="10">Knowledge documents</text>
+    <circle cx="450" cy="391" r="3" fill="#34D399"/>
+    <text x="460" y="395" class="muted" font-size="10">Embeddings · Vectors</text>
+  </g>
+
+  <g>
+    <rect x="612" y="126" width="170" height="324" rx="16" fill="url(#card)" stroke="#2B3A50"/>
+    <rect x="612" y="126" width="170" height="4" rx="2" fill="url(#accent)"/>
+    <circle cx="636" cy="154" r="13" fill="#10B981" opacity=".16"/>
+    <text x="636" y="158" text-anchor="middle" class="green" font-size="11" font-weight="700">04</text>
+    <text x="657" y="153" class="white" font-size="14" font-weight="700">Gemini AI</text>
+    <text x="628" y="181" class="muted small">สร้างคำตอบจากข้อมูล</text>
+
+    <circle cx="697" cy="253" r="42" fill="#103C35" opacity=".85"/>
+    <path d="M697 224c4 15 9 21 24 25-15 4-20 10-24 25-4-15-10-21-25-25 15-4 21-10 25-25z" fill="none" stroke="#34D399" stroke-linejoin="round" stroke-width="2"/>
+    <circle cx="721" cy="222" r="3" fill="#6EE7B7"/>
+    <circle cx="668" cy="283" r="2" fill="#6EE7B7"/>
+    <text x="697" y="328" text-anchor="middle" class="white" font-size="13" font-weight="600">Grounded Response</text>
+    <text x="697" y="348" text-anchor="middle" class="green" font-size="11">คำตอบอ้างอิงฐานความรู้</text>
+    <rect x="638" y="372" width="118" height="34" rx="17" fill="#10B981" opacity=".12" stroke="#10B981" stroke-opacity=".35"/>
+    <text x="697" y="394" text-anchor="middle" class="green" font-size="10" font-weight="600">ตอบลูกค้าอย่างแม่นยำ</text>
+  </g>
+
+  <path d="M198 288h18" fill="none" stroke="#10B981" stroke-linecap="round" stroke-width="1.7" marker-end="url(#arrow)"/>
+  <path d="M393 288h18" fill="none" stroke="#10B981" stroke-linecap="round" stroke-width="1.7" marker-end="url(#arrow)"/>
+  <path d="M588 288h18" fill="none" stroke="#10B981" stroke-linecap="round" stroke-width="1.7" marker-end="url(#arrow)"/>
+
+  <path d="M502 495v-38" fill="none" stroke="#34D399" stroke-dasharray="4 4" stroke-linecap="round" stroke-width="1.5" marker-end="url(#arrow-up)"/>
+  <rect x="245" y="495" width="514" height="62" rx="14" fill="#10251F" stroke="#17664B"/>
+  <circle cx="272" cy="526" r="13" fill="#10B981" opacity=".18"/>
+  <path d="M265 522h14v9h-14zM265 523l7 5 7-5" fill="none" stroke="#34D399" stroke-linejoin="round" stroke-width="1.3"/>
+  <text x="296" y="520" class="white" font-size="12" font-weight="600">Knowledge updates · อัปเดตฐานความรู้</text>
+  <text x="296" y="541" class="green" font-size="12">Email: update@techsmartfix-it.org</text>
+  <text x="739" y="531" text-anchor="end" class="muted" font-size="10">ส่งอีเมลเพื่ออัปเดตข้อมูล</text>
+
+  <text x="400" y="582" text-anchor="middle" class="muted" font-size="11">ลูกค้าถาม → ค้นคืนข้อมูล → Gemini ตอบกลับอย่างมีแหล่งอ้างอิง</text>
+</svg>
