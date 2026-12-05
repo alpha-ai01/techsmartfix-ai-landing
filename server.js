@@ -15,7 +15,7 @@ import {
 
 const app = express();
 app.set("trust proxy", 1);
-const PORT = process.env.PORT || 36677;
+const PORT = process.env.PORT || 10000;
 const siteOrigins = ["https://techsmartfix-it.org", "https://www.techsmartfix-it.org"];
 const allowedOrigins = new Set(
   [...siteOrigins, ...(process.env.CORS_ORIGINS || "").split(",")]

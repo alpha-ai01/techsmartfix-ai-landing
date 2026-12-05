@@ -8,7 +8,7 @@ Use variable names to configure services; never place values in source or logs.
 
 | Name | Used by | Required | Classification |
 |---|---|---:|---|
-| `PORT` | Express | Optional | Public |
+| `PORT` | Express | Optional (defaults to `10000`) | Public |
 | `CORS_ORIGINS` | Express | Optional | Public |
 | `GEMINI_API_KEY` | Render | Yes for chat/embeddings | Secret |
 | `GEMINI_EMBEDDING_MODEL` | RAG | Optional | Public |
@@ -40,8 +40,8 @@ Do not display credential values. `initFirestore()` validates the service-accoun
 npm run check
 npm test
 npm start
-curl -i http://127.0.0.1:3000/health/live
-curl -i http://127.0.0.1:3000/health/ready
+curl -i http://127.0.0.1:10000/health/live
+curl -i http://127.0.0.1:10000/health/ready
 ```
 
 ## Rollback
