@@ -11,11 +11,11 @@ window.SITE_CONFIG = {
 
   // 2. ตั้งค่า API ระบบหลังบ้าน (Render) สำหรับกล่อง Demo Chat
   api: {
-    baseOrigin: "https://techsmartfix-ai-landing.onrender.com",
-    liveEndpoint: "https://techsmartfix-ai-landing.onrender.com/health/live",
-    healthEndpoint: "https://techsmartfix-ai-landing.onrender.com/health/ready",
-    chatEndpoint: "https://techsmartfix-ai-landing.onrender.com/api/demo-chat",
-    metricsEndpoint: "https://techsmartfix-ai-landing.onrender.com/api/metrics"
+    baseOrigin: "https://bot.techsmartfix-it.org",
+    liveEndpoint: "https://bot.techsmartfix-it.org/health/live",
+    healthEndpoint: "https://bot.techsmartfix-it.org/health/ready",
+    chatEndpoint: "https://bot.techsmartfix-it.org/api/demo-chat",
+    metricsEndpoint: "https://bot.techsmartfix-it.org/api/metrics"
   },
 
   // 3. ตั้งค่าอีเมลสำหรับรับส่งข้อมูลอัปเดต (รองรับทั้งกดส่งเมลและ Cloudflare Email Routing)

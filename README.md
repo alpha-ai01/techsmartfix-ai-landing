@@ -58,7 +58,7 @@ The `/health/live` endpoint is process-only and does not initialize Firebase or 
 
 **Verified:** repository, branch, baseline commit, source hostnames found, and local test behavior.
 
-**Verified by user:** `techsmartfix-ai-landing.onrender.com` is the canonical backend hostname.
+**Configured backend hostname:** `bot.techsmartfix-it.org` (Render custom domain). The live Render domain attachment has not been independently verified.
 
 **Not yet verified:** Render custom-domain attachment and live Firestore/Gemini behavior require Dashboard or authenticated provider access.
 

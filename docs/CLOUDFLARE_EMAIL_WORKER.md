@@ -17,7 +17,7 @@ The Worker parses inbound email and forwards it to Render. No live Worker/deploy
 
 ## Bindings
 
-- `RAG_UPDATE_URL`: public Render origin plus `/api/knowledge/update`.
+- `RAG_UPDATE_URL`: `https://bot.techsmartfix-it.org/api/knowledge/update` (Render custom domain).
 - `RAG_UPDATE_SECRET`: secret.
 - `ALLOWED_SENDERS`: comma-separated exact sender addresses.
 - `GOOGLE_APPLICATION_CREDENTIALS`: live binding observed outside repository; source does not use it and removal requires explicit approval.
