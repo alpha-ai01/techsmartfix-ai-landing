@@ -41,7 +41,7 @@ cp .env.example .env
 npm start
 ```
 
-Visit `http://localhost:3000/health/live` and `http://localhost:3000/health/ready`.
+Visit `http://localhost:36677/health/live` and `http://localhost:36677/health/ready`.
 
 ## Commands
 
